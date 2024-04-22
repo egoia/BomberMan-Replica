@@ -1,0 +1,43 @@
+#ifndef TYPES_H  
+#define TYPES_H
+
+#define TEXT_SIZE 255
+
+typedef enum ACTION { NONE, UP, DOWN, LEFT, RIGHT, DROP_BOMB,CANCEL, QUIT } ACTION;
+
+typedef struct pos {
+    int x;
+    int y;
+} pos;
+
+typedef struct bombe {
+    pos position;
+    int status;  // 0 dispo, -1 explose, 1 en cours
+    int time_left;
+} bombe;
+
+typedef struct joueur {
+    pos posJ;
+    bombe listeBombe[2];
+    int status;  // 1 en vie, 0 mort
+    int id;
+    int eq;
+} joueur;
+
+typedef struct board {
+    char* grid;
+    int w;
+    int h;
+} board;
+
+typedef struct game {
+    board board;
+    joueur joueurs[4]; 
+} game;
+
+typedef struct line {
+    char data[TEXT_SIZE];
+    int cursor;
+} line;
+
+#endif 
