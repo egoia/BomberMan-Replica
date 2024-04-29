@@ -71,7 +71,6 @@ void *communication_tcp(void *args) {
 }
 
 int main(int argc, char** argv) {
-    
     // Création socket serveur
     int socket_serveur = socket(PF_INET6, SOCK_STREAM, 0);
     if (socket_serveur < 0) {
@@ -217,6 +216,7 @@ int main(int argc, char** argv) {
     }
 
     close(socket_serveur);
+    
 
     return 0;
 }
