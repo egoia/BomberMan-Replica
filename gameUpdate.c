@@ -73,7 +73,7 @@ bool perform_action(board* b, joueur* player, ACTION a) {
                 player->listeBombe[i].position.x = player->posJ.x;
                 player->listeBombe[i].position.y = player->posJ.y;
                 player->listeBombe[i].time_left = 100; 
-                set_grid(b, player->posJ.x, player->posJ.y, 4); // Affiche la bombe sur la grille
+                set_grid(b, player->posJ.x, player->posJ.y, 3); // Affiche la bombe sur la grille
 
                 break;
             }
@@ -126,52 +126,52 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
 
     // Haut
     for (int i = 0; i < 3; i++) {
-        if (y - i < 0 || get_grid(jeu, x, y - i) == 2) break;
-        set_grid(jeu, x, y - i, 5);
+        if (y - i < 0 || get_grid(jeu, x, y - i) == 1) break;
+        set_grid(jeu, x, y - i, 4);
     }
 
     // Bas
     for (int i = 0; i < 3; i++) {
-        if (y + i >= jeu->h || get_grid(jeu, x, y + i) == 2) break;
-        set_grid(jeu, x, y + i, 5);
+        if (y + i >= jeu->h || get_grid(jeu, x, y + i) == 1) break;
+        set_grid(jeu, x, y + i, 4);
         
     }
 
     // Gauche
     for (int i = 0; i < 3; i++) {
-        if (x - i < 0 || get_grid(jeu, x - i, y) == 2) break;
-        set_grid(jeu, x - i, y, 5);
+        if (x - i < 0 || get_grid(jeu, x - i, y) == 1) break;
+        set_grid(jeu, x - i, y, 4);
        
     }
 
     // Droite
     for (int i = 0; i < 3; i++) {
-        if (x + i >= jeu->w || get_grid(jeu, x + i, y) == 2) break;
-        set_grid(jeu, x + i, y, 5);
+        if (x + i >= jeu->w || get_grid(jeu, x + i, y) == 1) break;
+        set_grid(jeu, x + i, y, 4);
        
     }
 
     // Diagonales
     if (x + 1 < jeu->w && y + 1 < jeu->h && get_grid(jeu, x + 1, y + 1) != 2) {
-        set_grid(jeu, x + 1, y + 1, 5);
+        set_grid(jeu, x + 1, y + 1, 4);
        
     }
-    if (x - 1 >= 0 && y - 1 >= 0 && get_grid(jeu, x - 1, y - 1) != 2) {
-        set_grid(jeu, x - 1, y - 1, 5);
+    if (x - 1 >= 0 && y - 1 >= 0 && get_grid(jeu, x - 1, y - 1) != 1) {
+        set_grid(jeu, x - 1, y - 1, 4);
       
     }
-    if (x + 1 < jeu->w && y - 1 >= 0 && get_grid(jeu, x + 1, y - 1) != 2) {
-        set_grid(jeu, x + 1, y - 1, 5);
+    if (x + 1 < jeu->w && y - 1 >= 0 && get_grid(jeu, x + 1, y - 1) != 1) {
+        set_grid(jeu, x + 1, y - 1, 4);
     }
-    if (x - 1 >= 0 && y + 1 < jeu->h && get_grid(jeu, x - 1, y + 1) != 2) {
-        set_grid(jeu, x - 1, y + 1, 5);
+    if (x - 1 >= 0 && y + 1 < jeu->h && get_grid(jeu, x - 1, y + 1) != 1) {
+        set_grid(jeu, x - 1, y + 1, 4);
       
     }
     
 }
 
 void playerDead(joueur* player,board * jeu){
-    if(get_grid(jeu,player->posJ.x,player->posJ.y)==5){
+    if(get_grid(jeu,player->posJ.x,player->posJ.y)==4){
         player->status=-1;
     }
 }
