@@ -1,0 +1,18 @@
+#ifndef GAME_H
+#define GAME_H
+
+#include "type.h"  
+#include "board.h" 
+
+#include <ncurses.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+void explode_bomb(struct board* jeu, struct bombe* bombe);
+ACTION control(/*line* l*/);
+bool perform_action(board* b, joueur* player, ACTION a);
+void update_bomb_player(struct joueur* player, struct board* jeu);
+
+#endif
