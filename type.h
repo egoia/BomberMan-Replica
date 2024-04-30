@@ -10,6 +10,11 @@ typedef struct pos {
     int y;
 } pos;
 
+typedef struct case {
+    pos position;
+    int valeur;
+} case;
+
 typedef struct bombe {
     pos position;
     int status;  // 0 dispo, -1 explose, 1 en cours

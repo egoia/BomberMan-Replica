@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <stdbool.h>
+#include "board.h"
 
 #define BYTE_TO_BINARY_PATTERN "%c%c%c%c%c%c%c%c"
 #define BYTE_TO_BINARY(byte)                                                   \
@@ -162,7 +163,7 @@ struct adresse_mdiff deformat_adress_mdiff(char* message){
     return addr;
 }
 
-char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t** changements){
+char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, board* plateau){
     char* mess = malloc(22);
     memset(mess, 0, 22);
 
@@ -173,15 +174,115 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
     num = htons(num);
     memcpy(mess+2, &portUDP,sizeof(uint16_t));
 
-    portmdiff = htons(portmdiff);
-    memcpy(mess+4, &portmdiff, sizeof(uint16_t));
+    uint8_t hauteur = plateau->h;
+    memcpy(mess+4, &hauteur, sizeof(uint8_t));
+       
+    uint8_t largeur = plateau->w;
+    memcpy(mess+5, &largeur, sizeof(uint8_t));
 
-    struct in6_addr addr;
-    inet_pton(AF_INET6, adresse, &addr);// il faut big endianiser ladresse
-    memcpy(mess+6, addr.s6_addr, 16);
+    int i=0;
+    for(int y = 0; y<hauteur; y++){
+        for(int x = 0; x<largeur; x++){
+            uint8_t case = get_grid(plateau,x,y);
+            memcpy(mess+6+i, &case, sizeof(uint8_t));
+            i++;
+        }
+    }
 
     return mess;
 }
+
+int deformat_fullgrid(char* mess, board* plateau){
+    uint16_t num;
+    memcpy(&num, mess,sizeof(uint16_t));
+    num = ntohs(num);
+
+    uint8_t hauteur;
+    memcpy(&hauteur, mess+2,sizeof(uint8_t));
+       
+    uint8_t largeur;
+    memcpy(&largeur, mess+3,sizeof(uint8_t));
+
+    int i=0;
+    for(int y = 0; y<hauteur; y++){
+        for(int x = 0; x<largeur; x++){
+            uint8_t case;
+            memcpy(&case,mess+4+i, sizeof(uint8_t));
+            i++;
+            set_grid(plateau,x,y,case);
+        }
+    }
+
+    return num;
+}
+
+
+char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case* changements){
+    char* mess = malloc(22);
+    memset(mess, 0, 22);
+
+    char* entete = format_entete(code_req,id,eq);
+    memcpy(mess, entete, sizeof(uint16_t));
+    free(entete);
+
+    num = htons(num);
+    memcpy(mess+2, &portUDP,sizeof(uint16_t));
+
+    uint8_t nb = nb;
+    memcpy(mess+4, &nb, sizeof(uint8_t));
+
+    int i=0;
+    for(int j = 0; j<nb; j++){
+        case c = *(changements+j);
+
+        uint8_t y = c.pos.y; 
+        memcpy(mess+5+i, &y, sizeof(uint8_t));
+        i++;
+
+        uint8_t x = c.pos.x; 
+        memcpy(mess+5+i, &x, sizeof(uint8_t));
+        i++;
+
+        uint8_t v = c.valeur; 
+        memcpy(mess+5+i, &v, sizeof(uint8_t));
+        i++;
+    }
+
+    return mess;
+}
+
+int deformat_partialgrid(char* mess, board* plateau){
+    uint16_t num;
+    memcpy(&num, mess,sizeof(uint16_t));
+    num = ntohs(num);
+
+    uint8_t nb;
+    memcpy(&nb, mess+2,sizeof(uint8_t));
+
+    changements = malloc(nb*sizeof(case));
+
+    int i=0;
+    for(int j = 0; j<nb; j++){
+
+        uint8_t y; 
+        memcpy( &y, mess+3+i, sizeof(uint8_t));
+        i++;
+
+        uint8_t x; 
+        memcpy( &x, mess+3+i, sizeof(uint8_t));
+        i++;
+
+        uint8_t v; 
+        memcpy( &v, mess+3+i, sizeof(uint8_t));
+        i++;
+
+        set_grid(plateau,x,y,v);
+
+    }
+
+    return num;
+}
+
 
 
 
