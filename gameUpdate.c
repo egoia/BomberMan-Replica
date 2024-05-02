@@ -6,6 +6,7 @@
 #include "type.h"
 #include "board.h"
 void explode_bomb(struct board* jeu,struct bombe* bombe);
+
 ACTION control(/*line* l*/) {
     int c;
     int prev_c = ERR;
