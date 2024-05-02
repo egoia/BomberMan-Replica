@@ -7,6 +7,8 @@
 #include <unistd.h>
 
 int main() {
+  port = argv[2];
+  hostname = argv[1];
     //initialiser et remplir les structures de addrinfo
     struct addrinfo hints, *p, *r;
     int ret;    
@@ -36,5 +38,13 @@ int main() {
     close(sock);
     freeaddrinfo(r);
     return 0;
+
+    // 1 connexion tcp du début
+    // 2 envoyer un msg pour dire que je veux rejoindre 
+    // une partie (et quel type) en utilisant formatage
+    // 3 recevoir adresse et port pour connecter
+    // 4 faire en sorte qu'il s'y connecte
+    // voir avec romain fonction pour le chat
+    // pour envoi d'un msg (fusionner code avec romain)
 
 }
