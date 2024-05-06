@@ -118,7 +118,7 @@ int action_valide(ACTION a, board * b,joueur * j){
     int newX = j->posJ.x + xd;
     int newY = j->posJ.y + yd;
 
-    //On verifie si le joueurs est dans les limites du terrain
+    // On verifie si le joueur est dans les limites du terrain
     if (newX >= 0 && newX < b->w && newY >= 0 && newY < b->h) {
         int gridValue = get_grid(b, newX, newY);
         //on verifie si il y a un mur ou une bombe 
@@ -131,6 +131,7 @@ int action_valide(ACTION a, board * b,joueur * j){
     }
     else return -1;
 }
+
 void connexion_udp(board* b,joueur* j){
             
     int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);

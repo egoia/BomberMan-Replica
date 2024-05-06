@@ -10,10 +10,10 @@ typedef struct pos {
     int y;
 } pos;
 
-typedef struct case {
+typedef struct case_t {
     pos position;
     int valeur;
-} case;
+} case_t;
 
 typedef struct bombe {
     pos position;
