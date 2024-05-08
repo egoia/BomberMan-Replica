@@ -172,7 +172,7 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
     free(entete);
 
     num = htons(num);
-    memcpy(mess+2, &portUDP,sizeof(uint16_t));
+    memcpy(mess+2, &num,sizeof(uint16_t));
 
     uint8_t hauteur = plateau->h;
     memcpy(mess+4, &hauteur, sizeof(uint8_t));
@@ -183,8 +183,8 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
     int i=0;
     for(int y = 0; y<hauteur; y++){
         for(int x = 0; x<largeur; x++){
-            uint8_t case = get_grid(plateau,x,y);
-            memcpy(mess+6+i, &case, sizeof(uint8_t));
+            uint8_t case_t = get_grid(plateau,x,y);
+            memcpy(mess+6+i, &case_t, sizeof(uint8_t));
             i++;
         }
     }
@@ -206,10 +206,10 @@ int deformat_fullgrid(char* mess, board* plateau){
     int i=0;
     for(int y = 0; y<hauteur; y++){
         for(int x = 0; x<largeur; x++){
-            uint8_t case;
-            memcpy(&case,mess+4+i, sizeof(uint8_t));
+            uint8_t case_t;
+            memcpy(&case_t,mess+4+i, sizeof(uint8_t));
             i++;
-            set_grid(plateau,x,y,case);
+            set_grid(plateau,x,y,case_t);
         }
     }
 
@@ -217,7 +217,7 @@ int deformat_fullgrid(char* mess, board* plateau){
 }
 
 
-char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case* changements){
+char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case_t* changements){
     char* mess = malloc(22);
     memset(mess, 0, 22);
 
@@ -226,20 +226,19 @@ char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t n
     free(entete);
 
     num = htons(num);
-    memcpy(mess+2, &portUDP,sizeof(uint16_t));
+    memcpy(mess+2, &num,sizeof(uint16_t));
 
-    uint8_t nb = nb;
     memcpy(mess+4, &nb, sizeof(uint8_t));
 
     int i=0;
     for(int j = 0; j<nb; j++){
-        case c = *(changements+j);
+        case_t c = *(changements+j);
 
-        uint8_t y = c.pos.y; 
+        uint8_t y = c.position.y; 
         memcpy(mess+5+i, &y, sizeof(uint8_t));
         i++;
 
-        uint8_t x = c.pos.x; 
+        uint8_t x = c.position.x; 
         memcpy(mess+5+i, &x, sizeof(uint8_t));
         i++;
 
@@ -259,7 +258,7 @@ int deformat_partialgrid(char* mess, board* plateau){
     uint8_t nb;
     memcpy(&nb, mess+2,sizeof(uint8_t));
 
-    changements = malloc(nb*sizeof(case));
+    case_t* changements = malloc(nb*sizeof(case_t));
 
     int i=0;
     for(int j = 0; j<nb; j++){

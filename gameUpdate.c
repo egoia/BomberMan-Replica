@@ -7,7 +7,56 @@
 #include "board.h"
 void explode_bomb(struct board* jeu,struct bombe* bombe);
 
-ACTION control(/*line* l*/) {
+int action_valide(action a, board * b,joueur * j){
+    int val;
+    int xd = 0;
+    int yd = 0;
+    switch (a.code) {
+        case 3:    
+            xd = -1; yd = 0;val=3; break;
+        case 1:
+            xd = 1; yd = 0; val=1;break;
+        case 0:
+            xd = 0; yd = -1; val=0; break;
+        case 2:
+            xd = 0; yd = 1; val=2;break;
+        case 4 :
+        
+        for (int i = 0; i < 2; i++) {
+            if (j->listeBombe[i].status == 0) { // Bombe disponible pour être posée
+                j->listeBombe[i].status = 1; // Bombe en cours
+                j->listeBombe[i].position.x = j->posJ.x;
+                j->listeBombe[i].position.y = j->posJ.y;
+                j->listeBombe[i].time_left = 100; 
+                set_grid(b, j->posJ.x, j->posJ.y, 3); // Affiche la bombe sur la grille
+
+                break;
+            }
+        }   
+            return -1;
+        case -1:
+            return -2;
+        default: break;
+    }
+    
+    int newX = j->posJ.x + xd;
+    int newY = j->posJ.y + yd;
+
+    //On verifie si le joueurs est dans les limites du terrain
+    if (newX >= 0 && newX < b->w && newY >= 0 && newY < b->h) {
+        int gridValue = get_grid(b, newX, newY);
+        //on verifie si il y a un mur ou une bombe 
+        if (gridValue != 1 && gridValue != 2 && gridValue != 3) {
+            j->posJ.x = newX;
+            j->posJ.y = newY;
+            return val;
+        }
+        else return -1;
+    }
+    else return -1;
+}
+
+int control(/*line* l*/) {
     int c;
     int prev_c = ERR;
     // We consume all similar consecutive key presses
@@ -18,23 +67,24 @@ ACTION control(/*line* l*/) {
         }
         prev_c = c;
     }
-    ACTION a = NONE;
+    int a = -2;
     switch (prev_c) {
         case ERR: break;
         case KEY_LEFT:
-            a = LEFT; break;
+            a = 3; break;
         case KEY_RIGHT:
-            a = RIGHT; break;
+            a = 1; break;
         case KEY_UP:
-            a = UP; break;
+            a = 0; break;
         case KEY_DOWN:
-            a = DOWN; break;
+            a = 2; break;
         case 'a':
-            a = DROP_BOMB; break;
+            a = 4; break;
         case 'e':
-            a = CANCEL; break;
+
+            a = 5; break;
         case 'q':
-            a = QUIT; break;
+            a = -1; break;
         /*case KEY_BACKSPACE:
             if (l->cursor > 0) l->cursor--;
             break;
@@ -47,7 +97,7 @@ ACTION control(/*line* l*/) {
 }
 
 //maj du jeu dans le serveur
-bool perform_action(board* b, joueur* player, ACTION a) {
+bool perform_action(board* b, joueur* player, action a) {
     
     if(get_grid(b,player->posJ.x,player->posJ.y)==5){
         player->status=-1;
@@ -56,32 +106,32 @@ bool perform_action(board* b, joueur* player, ACTION a) {
 
     int xd = 0;
     int yd = 0;
-    switch (a) {
-        case LEFT:
+    switch (a.code) {
+        case 3:
             
             xd = -1; yd = 0; break;
-        case RIGHT:
+        case 1:
             xd = 1; yd = 0; break;
-        case UP:
+        case 0:
             xd = 0; yd = -1; break;
-        case DOWN:
+        case 2:
             xd = 0; yd = 1; break;
-        case DROP_BOMB :
+        case 4 :
         
         for (int i = 0; i < 2; i++) {
             if (player->listeBombe[i].status == 0) { // Bombe disponible pour être posée
                 player->listeBombe[i].status = 1; // Bombe en cours
                 player->listeBombe[i].position.x = player->posJ.x;
                 player->listeBombe[i].position.y = player->posJ.y;
-                player->listeBombe[i].time_left = 100; 
+                player->listeBombe[i].time_left = 2000; 
                 set_grid(b, player->posJ.x, player->posJ.y, 3); // Affiche la bombe sur la grille
 
                 break;
             }
         }   
-            return false;
-        case QUIT:
             return true;
+        case -1:
+            return false;
         default: break;
     }
     
@@ -92,29 +142,40 @@ bool perform_action(board* b, joueur* player, ACTION a) {
     if (newX >= 0 && newX < b->w && newY >= 0 && newY < b->h) {
         int gridValue = get_grid(b, newX, newY);
         //on verifie si il y a un mur ou une bombe 
-        if (gridValue != 1 && gridValue != 2 && gridValue != 4) {
-            /*if(get_grid(b, player->posJ.x, player->posJ.y)!=4){
-            set_grid(b, player->posJ.x, player->posJ.y, 0); // Marquer la nouvelle position
-            }*/
+        if (gridValue != 1 && gridValue != 2 && gridValue != 3) {
+            if(get_grid(b, player->posJ.x, player->posJ.y)!=4){
+            set_grid(b, player->posJ.x, player->posJ.y, 0); // Marquer l'ancienne position
+            }
             player->posJ.x = newX;
             player->posJ.y = newY;
-            //if(get_grid(b, player->posJ.x, player->posJ.y)!=4){
-                //set_grid(b, player->posJ.x, player->posJ.y, 3); // Marquer la nouvelle position
-            //}
+            if(get_grid(b, player->posJ.x, player->posJ.y)!=4){
+                set_grid(b, player->posJ.x, player->posJ.y, 5+player->id); // Marquer la nouvelle position
+            }
+            return true;
             
         }
     }
     return false;
 }
 
-void update_bomb_player(struct joueur* player,struct board* jeu) {
+void update_bomb_player(struct joueur* player,struct board* jeu, int time) {
     for (int i = 0; i < 2; i++) {
         if(player->listeBombe[i].status==1){
             if (player->listeBombe[i].time_left > 0) {
-                player->listeBombe[i].time_left--;
-                if (player->listeBombe[i].time_left == 0) {
+                player->listeBombe[i].time_left-=time;
+                if (player->listeBombe[i].time_left <= 0) {
                     explode_bomb(jeu, &player->listeBombe [i]);
                 }
+            }
+        }
+    }
+}
+
+void update_dangerzone(struct board* jeu){
+    for(int x = 0; x<jeu->w; x++){
+        for(int y = 0; y<jeu->h; y++){
+            if(get_grid(jeu,x,y)==4){
+                set_grid(jeu,x,y,0);
             }
         }
     }
@@ -134,15 +195,13 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
     // Bas
     for (int i = 0; i < 3; i++) {
         if (y + i >= jeu->h || get_grid(jeu, x, y + i) == 1) break;
-        set_grid(jeu, x, y + i, 4);
-        
+        set_grid(jeu, x, y + i, 4);   
     }
 
     // Gauche
     for (int i = 0; i < 3; i++) {
         if (x - i < 0 || get_grid(jeu, x - i, y) == 1) break;
         set_grid(jeu, x - i, y, 4);
-       
     }
 
     // Droite
@@ -153,7 +212,7 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
     }
 
     // Diagonales
-    if (x + 1 < jeu->w && y + 1 < jeu->h && get_grid(jeu, x + 1, y + 1) != 2) {
+    if (x + 1 < jeu->w && y + 1 < jeu->h && get_grid(jeu, x + 1, y + 1) != 1) {
         set_grid(jeu, x + 1, y + 1, 4);
        
     }

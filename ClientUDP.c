@@ -69,7 +69,7 @@ void *receive_data(void *arg) {
 
     return NULL;
 }
-void message_action(char* buf,int mode,int nb_requete,joueur* j,int a){
+void message_action(char* buf,int mode,int nb_requete, joueur* j,int a){
 
     unsigned short codereq = htons(mode);
     unsigned short id= htons(j->id); 
@@ -83,54 +83,7 @@ void message_action(char* buf,int mode,int nb_requete,joueur* j,int a){
     memcpy(buf + 8, &action, sizeof(action));
      
 }
-int action_valide(ACTION a, board * b,joueur * j){
-    int val;
-    int xd = 0;
-    int yd = 0;
-    switch (a) {
-        case LEFT:    
-            xd = -1; yd = 0;val=3; break;
-        case RIGHT:
-            xd = 1; yd = 0; val=1;break;
-        case UP:
-            xd = 0; yd = -1; val=0; break;
-        case DOWN:
-            xd = 0; yd = 1; val=2;break;
-        case DROP_BOMB :
-        
-        for (int i = 0; i < 2; i++) {
-            if (j->listeBombe[i].status == 0) { // Bombe disponible pour être posée
-                j->listeBombe[i].status = 1; // Bombe en cours
-                j->listeBombe[i].position.x = j->posJ.x;
-                j->listeBombe[i].position.y = j->posJ.y;
-                j->listeBombe[i].time_left = 100; 
-                set_grid(b, j->posJ.x, j->posJ.y, 4); // Affiche la bombe sur la grille
 
-                break;
-            }
-        }   
-            return -1;
-        case QUIT:
-            return -2;
-        default: break;
-    }
-    
-    int newX = j->posJ.x + xd;
-    int newY = j->posJ.y + yd;
-
-    //On verifie si le joueurs est dans les limites du terrain
-    if (newX >= 0 && newX < b->w && newY >= 0 && newY < b->h) {
-        int gridValue = get_grid(b, newX, newY);
-        //on verifie si il y a un mur ou une bombe 
-        if (gridValue != 1 && gridValue != 2 && gridValue != 4) {
-            j->posJ.x = newX;
-            j->posJ.y = newY;
-            return val;
-        }
-        else return -1;
-    }
-    else return -1;
-}
 void connexion_udp(board* b,joueur* j){
             
     int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
