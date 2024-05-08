@@ -5,6 +5,16 @@
 
 typedef enum ACTION { NONE, UP, DOWN, LEFT, RIGHT, DROP_BOMB,CANCEL, QUIT } ACTION;
 
+typedef struct action {
+    int num;
+    int code;
+    /*0 pour un déplacement d’une case_t vers le nord,
+    1 pour un déplacement d’une case_t vers l’est,
+    2 pour un déplacement d’une case_t vers le sud,
+    3 pour un déplacement d’une case_t vers l’ouest,
+    4 pour le dépôt d’une bombe,*/
+}action;
+
 typedef struct pos {
     int x;
     int y;
@@ -24,7 +34,7 @@ typedef struct bombe {
 typedef struct joueur {
     pos posJ;
     bombe listeBombe[2];
-    int status;  // 1 en vie, 0 mort
+    int status;  // 1 en vie, -1 mort
     int id;
     int eq;
 } joueur;

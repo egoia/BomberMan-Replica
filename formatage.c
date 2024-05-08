@@ -204,7 +204,6 @@ char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t n
     num = htons(num);
     memcpy(mess+2, &num,sizeof(uint16_t));
 
-    uint8_t nb = nb;
     memcpy(mess+4, &nb, sizeof(uint8_t));
 
     int i=0;

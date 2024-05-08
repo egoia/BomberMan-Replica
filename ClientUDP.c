@@ -69,7 +69,7 @@ void *receive_data(void *arg) {
 
     return NULL;
 }
-void message_action(char* buf,int mode,int nb_requete,joueur* j,int a){
+void message_action(char* buf,int mode,int nb_requete, joueur* j,int a){
 
     unsigned short codereq = htons(mode);
     unsigned short id= htons(j->id); 

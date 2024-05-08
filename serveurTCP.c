@@ -9,16 +9,189 @@
 #include <pthread.h>
 #include <stdbool.h>
 #include <errno.h>
+#include "board.h"
+#include <time.h>
 
 #define PORT 4242
 #define ADDR "localhost"
 #define PREF_MULTICAST_ADDR "ff12::"
+#define FREQ 20
 
 struct tcp_thread_args {
     int partie[4];
     int id_joueur;
     bool *partie_en_cours;
-};
+    pthread_mutex_t* mutex;
+    pthread_mutex_t* mutex_tchat;
+    int* nb_fini;
+}tcp_thread_args;
+
+struct game_args{
+    int socket_udp;
+    int socket_mdiff;
+    struct sockaddr_in6 addr_mdiff;
+    bool* inGame;
+    pthread_mutex_t* mutex;
+}game_args;
+
+case_t* changements(board old, board new, int* nb){
+    int w = old.w;
+    int h = old.h;
+    case_t* first_tab = malloc(w*h*sizeof(case_t));
+    int cpt = 0;
+    for(int x = 0; x<w; x++){
+        for(int y = 0; y<h; y++){
+            if(get_grid(&old,x,y)!=get_grid(&new,x,y)){
+                (*(first_tab+cpt)).position.x=x;
+                (*(first_tab+cpt)).position.y=y;
+                (*(first_tab+cpt)).valeur=get_grid(&new,x,y);
+                cpt++;
+            }
+        }
+    }
+    case_t* cases = malloc(cpt*sizeof(case_t));
+    memcpy(cases, first_tab, cpt*sizeof(case_t));
+    *nb = cpt;
+    free(first_tab);
+    return cases;
+}
+
+void* partie_solo(void* args){
+
+    struct game_args* mes_args = (struct game_args*)(args);
+
+
+    struct board* plateau = malloc(sizeof(board));
+
+    struct joueur* joueurs = setup_board(plateau);
+    
+    struct board delay_board;
+    memcpy(&delay_board, plateau, sizeof(board));
+
+    //actions des joueurs
+    //le dernier mouvement demandé par le joueur id est stocké à actions[id*2] et sa derniere demande de bombe à actions[id*2+1]
+    struct action* actions = malloc(sizeof(action)*8);
+
+    clock_t current_time;
+    clock_t time_at_freq=clock();
+    clock_t time_at_sec=clock()-CLOCKS_PER_SEC; // soustraction pour que la boucle envoie le plateau entier dès la première itération
+    int num = 0;
+
+    while(1){
+        int nb_morts=0;
+        for(int i = 0; i<4; i++){//verifier si tous les joueurs sont KO
+            if((*(joueurs+i)).status==-1) nb_morts++;
+        }
+        if(nb_morts>=3){//MUTEX
+            pthread_mutex_lock(mes_args->mutex);
+            *(mes_args->inGame)=false;
+            pthread_mutex_unlock(mes_args->mutex);
+            break;
+        }
+
+        current_time=clock();
+        int freq_time_diff = (int)(current_time - time_at_freq) / CLOCKS_PER_SEC *1000;
+        int sec_time_diff = (int)(current_time - time_at_sec) / CLOCKS_PER_SEC *1000;
+
+        if(freq_time_diff>=FREQ){
+            //enlever zone de danger
+            update_dangerzone(delay_board);
+
+            //update les bombes
+            for(int i=0; i<4; i++){
+                update_bomb_player((joueurs+i), delay_board, freq_time_diff);
+            }
+
+            //est ce que des gens sont morts
+            for(int i=0; i<4; i++){
+                playerDead((joueurs+i), delay_board);
+            }
+
+            //traiter les derniere demandes des joueurs
+            for(int i=0; i<4; i++){
+                for(int j = 0; j<2; j++){
+                    if((*(joueurs+i)).status!=-1){
+                        perform_action(delay_board, (joueurs+i), *(actions+i+j));
+                    }
+                }
+            }
+
+            //send partial board
+            int nb = -1;
+            case_t* changes = changements(*plateau,delay_board,&nb);
+            char* message = format_partialgrid(12,0,0,num,nb,changes);
+            num = (num + 1)%65536;
+            int env=0;
+            while(env<strlen(message)){
+                int envoye = sendto(mes_args->socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof(&(mes_args->addr_mdiff)));
+                if (envoye < 0) {
+                    perror("erreur send partial grid");
+                    continue;
+                }
+                env+=envoye;
+            }
+            free(changes);
+
+            //plateau = delayboard
+            memcpy(plateau, &delay_board, sizeof(board));
+
+            time_at_freq= clock();
+        }
+
+        if(sec_time_diff>=1000){
+            //send complete board
+            char* message = format_fullgrid(11,0,0,num,plateau);
+            num = (num + 1)%65536;
+            int env=0;
+            while(env<strlen(message)){
+                int envoye = sendto(mes_args->socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof(&(mes_args->addr_mdiff)));
+                if (envoye < 0) {
+                    perror("erreur send partial grid");
+                    continue;
+                }
+                env+=envoye;
+            }
+            free(message);
+            time_at_sec = clock();
+        }
+
+        //recevoir les demandes des joueurs
+        char buf[4];
+        int recu = 0;
+        while(recu!=4) {
+            int rcv = recvfrom(mes_args->socket_mdiff, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
+            if (rcv < 0) {
+                perror("erreur recv");
+                continue;
+            }
+            else if(rcv==0){//au cas ou ya pas de demandes d'action
+                break;
+            }
+            recu+=rcv;
+        }
+        if(recu==0){
+            continue;
+        }
+        int* mess = deformat_action(buf);
+        if(mess[4]==4){
+            action act;
+            act.code=4;
+            act.num=mess[3];
+            *(actions+mess[1]*2+1)=act;
+        }
+        else{
+            action act;
+            act.code=mess[4];
+            act.num=mess[3];
+            *(actions+mess[1]*2)=act;
+        }
+        free(mess);
+    }
+    //free
+    free(actions);
+    free_board(plateau);
+    free(mes_args);    
+}
 
 void *communication_tcp(void *args) {
     struct tcp_thread_args *mes_args = (struct tcp_thread_args *)args;
@@ -27,48 +200,99 @@ void *communication_tcp(void *args) {
     int id = mes_args->id_joueur;
     int sock = mes_args->partie[id];
     bool* partie_en_cours = mes_args->partie_en_cours;
+    pthread_mutex_t* mutex = mes_args->mutex;
+    pthread_mutex_t* mutex_tchat = mes_args->mutex_tchat;
+    int* nb_fini = mes_args->nb_fini;
 
-    while(*partie_en_cours) {
+    while(1) {
+        pthread_mutex_lock(mutex);
+        if(!*partie_en_cours){
+            break;
+        }
+        pthread_mutex_unlock(mutex);
         char buf[3];
         int recu = 0;
         while(recu!=3) {
-            int rcv = recv(sock, buf+recu, sizeof(buf)-recu, 0);
+            pthread_mutex_lock(mutex_tchat);
+            int rcv = recv(sock, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT);
+            pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
                 perror("erreur recv");
                 continue;
             }
+            else if(rcv==0){//au cas ou ya pas de message
+                break;
+            }
             recu+=rcv;
         }
+        if(recu==0){
+            continue;
+        }
 
-        int len = 0; // --- deformatage de len----
-        len = len * sizeof(char);
+        int* msg_deformate = deformat_entete_tchat(buf);
+        int len = msg_deformate[3];
         char buf2[len];
         recu = 0;
         while(recu!=len) {
+            pthread_mutex_lock(mutex_tchat);
             int rcv = recv(sock, buf2+recu, sizeof(buf2)-recu, 0);
+            pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
                 perror("erreur recv");
                 continue;
             }
             recu+=rcv;
         }
+        char* message = format_tchat(msg_deformate[0], msg_deformate[1], msg_deformate[2], len, buf2);
         for(size_t i = 0; i<4; ++i) {
             if (i!=id) {
                 int env = 0;
+                pthread_mutex_lock(mutex_tchat);
                 while(env<len) {
-                    int envoye = send(partie[i], buf2+env, sizeof(buf2)-env, 0);
+                    int envoye = send(partie[i], message+env, sizeof(message)-env, 0);
                     if (envoye < 0) {
                         perror("erreur send");
                         continue;
                     }
                     env+=envoye;
                 }
+                pthread_mutex_unlock(mutex_tchat);
             }
         }
+        free(message);
+        free(msg_deformate);
     }
 
     // on envoie le msg "partie terminée" formaté au client
-    //int s = send();
+    int env = 0;
+    int eq = (id>1) ? 1 : 0;
+    char* buf = format_entete(15,id,eq);
+    pthread_mutex_lock(mutex_tchat);
+    while(env<2) {//MUTEX
+        int envoye = send(sock, buf+env, sizeof(buf)-env, 0);
+        if (envoye < 0) {
+            perror("erreur send");
+            continue;
+        }
+        env+=envoye;
+    }
+    free(buf);
+    pthread_mutex_unlock(mutex_tchat);
+
+    free(partie);
+    free(partie_en_cours);
+
+    pthread_mutex_lock(mutex_tchat);
+    *(nb_fini)++;
+    if(*nb_fini==4){
+        pthread_mutex_destroy(mutex);
+        free(mutex);
+        pthread_mutex_destroy(mutex_tchat);
+        free(mutex_tchat);
+    }
+    pthread_mutex_unlock(mutex_tchat);
+
+    free(mes_args);
 
     return NULL;
 }
@@ -94,14 +318,13 @@ int new_udp(int port) {
     return sock_fd;
 }
 
-int new_mdiff(int port, char* address) {
+int new_mdiff(int port, char* address, struct sockaddr_in6 servaddr) {
     int sock_fd = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sock_fd < 0) {
         perror("création socket serveur udp échouée");
         exit(1);
     }
 
-    struct sockaddr_in6 servaddr;
     memset(&servaddr, 0, sizeof(servaddr));
     servaddr.sin6_family = AF_INET6;
     inet_pton(AF_INET6, address, &servaddr.sin6_addr);
@@ -188,11 +411,15 @@ int main(int argc, char** argv) {
     // multidiff
     int cpt_mdiff = 0;
     char* adr_mdiff_solo = new_adress_mdiff(cpt_mdiff);
-    int sock_mdiff_solo = new_mdiff(port, adr_mdiff_solo);
+    int port_mdiff_solo = port;
+    struct sockaddr_in6 sock_adresse_mdiff_solo; 
+    int sock_mdiff_solo = new_mdiff(port_mdiff_solo, adr_mdiff_solo, sock_adresse_mdiff_solo);
     cpt_mdiff+=1;
     port+=1;
     char* adr_mdiff_equipe = new_adress_mdiff(cpt_mdiff);
-    int sock_mdiff_equipe = new_mdiff(port, adr_mdiff_equipe);
+    int port_mdiff_equipe = port;
+    struct sockaddr_in6 sock_adresse_mdiff_equipe; 
+    int sock_mdiff_equipe = new_mdiff(port_mdiff_equipe, adr_mdiff_equipe, sock_adresse_mdiff_equipe);
     cpt_mdiff+=1;
     
     
@@ -207,16 +434,23 @@ int main(int argc, char** argv) {
         }
 
         char buf[2]; // 16 bits 2 octets
-        int rcv = recv(*socket_client, buf, sizeof(buf), 0);
-        if (rcv < 0) {
-            perror("erreur recv");
-            close(*socket_client);
-            free(socket_client);
-            continue;
+        memset(buf, 0, sizeof(buf));
+        int rec = 0;
+        while(rec<2){
+            int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
+            if (rcv < 0) {
+                perror("erreur recv");
+                close(*socket_client);
+                free(socket_client);
+                continue;
+            }
+            rec+=rcv;
         }
 
         // création des parties solo et equipes
-        int codereq = 0; // -----------A ECRIRE ICI -------------------------
+        int* entete = deformat_entete(buf);
+        int codereq = entete[0]; 
+        free(entete);
         int id_joueur;
         int id_equipe = 0;
         if(codereq==1){
@@ -229,13 +463,27 @@ int main(int argc, char** argv) {
 
                 port = (port!=65535) ? port+1 : 49152;
                 adr_mdiff_solo = new_adress_mdiff(cpt_mdiff);
-                sock_mdiff_solo = new_mdiff(port, adr_mdiff_solo);
+                sock_mdiff_solo = new_mdiff(port, adr_mdiff_solo, sock_adresse_mdiff_solo);
+                port_mdiff_solo = port;
                 cpt_mdiff+=1;
                 
             }
             *(partie_solo+nbj_solo) = *(socket_client);
             id_joueur = nbj_solo;
             nbj_solo+=1;
+                
+            // Envoi des infromations au client 
+            char* a_envoyer =  format_adress_mdiff(9, id_joueur, 0, port, port_mdiff_solo, adr_mdiff_solo);
+            int t = strlen(a_envoyer);
+            int sent = 0;
+            while (sent!=t) {
+                int envoi = send(*socket_client, a_envoyer+sent, t-sent, 0);
+                if (envoi < 0) {
+                    perror("Erreur send info au client");
+                    continue;
+                }
+                sent+=envoi;
+            }
         }
         else if(codereq==2){
             if(nbj_ekip == 4) {
@@ -247,52 +495,90 @@ int main(int argc, char** argv) {
 
                 port = (port!=65535) ? port+1 : 49152;
                 adr_mdiff_equipe = new_adress_mdiff(cpt_mdiff);
-                sock_mdiff_equipe = new_mdiff(port, adr_mdiff_equipe);
+                sock_mdiff_equipe = new_mdiff(port, adr_mdiff_equipe, sock_adresse_mdiff_equipe);
+                port_mdiff_equipe = port;
                 cpt_mdiff+=1;
             }
             *(partie_equipe+nbj_ekip) = *(socket_client);
             id_joueur = nbj_ekip;
             nbj_ekip+=1;
             id_equipe = (nbj_ekip<3) ? 0 : 1;
+
+             // Envoi des infromations au client 
+            char* a_envoyer =  format_adress_mdiff(10, id_joueur, id_equipe, port, port_mdiff_equipe, adr_mdiff_equipe);
+            int t = strlen(a_envoyer);
+            int sent = 0;
+            while (sent!=t) {
+                int envoi = send(*socket_client, a_envoyer+sent, t-sent, 0);
+                if (envoi < 0) {
+                    perror("Erreur send info au client");
+                    continue;
+                }
+                sent+=envoi;
+            }
         }
         else {
-            // erreur quasiment impossible
+            // erreur impossible
             continue;
         }
-
-        // Envoi des infromations au client
-
-        // socket client UDP
-        struct sockaddr_in sock_fd_client;
-        socklen_t taille = sizeof(sock_fd_client);
-        /*while(1) {
-          //  int rec = recvfrom(sock_fd,);
-        }*/
 
         // Réception confirmation du joueur
         memset(buf, 0, sizeof(buf));
-        rcv = recv(*socket_client, buf, sizeof(buf), 0);
-        if (rcv < 0) {
-            perror("erreur recv");
-            close(*socket_client);
-            free(socket_client);
-            continue;
+        int rec2 = 0;
+        while(rec2<2){
+            int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
+            if (rcv < 0) {
+                perror("erreur recv");
+                close(*socket_client);
+                free(socket_client);
+                continue;
+            }
+            rec2+=rcv;
         }
 
-        codereq = 0; // --------- A ECRIRE -----------
+        int* entete2 = deformat_entete(buf);
+        codereq = entete2[0]; 
+        free(entete2);
+
         if(codereq==3) {
+            
             if(nbj_solo==4) {
+
+                pthread_mutex_t *mutex;
+                mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+                pthread_mutex_init(mutex, NULL);
+                pthread_mutex_t *mutex_tchat;
+                mutex_tchat = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+                pthread_mutex_init(mutex_tchat, NULL);
+                int* nb_fini = malloc(sizeof(int));
+                *nb_fini = 0;
+
                 for(size_t i = 0; i<4; ++i) {
                     pthread_t thread;
                     struct tcp_thread_args mes_args = {
                         .partie = {partie_solo[0], partie_solo[1], partie_solo[2], partie_solo[3]},
                         .id_joueur = i,
-                        .partie_en_cours = is_solo_en_cours
+                        .partie_en_cours = is_solo_en_cours,
+                        .mutex = mutex,
+                        .mutex_tchat = mutex_tchat,
+                        .nb_fini = nb_fini 
                     };
                     if(pthread_create(&thread, NULL, communication_tcp, (void *)&mes_args)){
                         perror("pthread_create");
                         continue;
                     }
+                }
+                pthread_t thread;
+                struct game_args mes_args = {
+                    .socket_udp = sock_udp_solo,
+                    .socket_mdiff = sock_mdiff_solo,
+                    .addr_mdiff = sock_adresse_mdiff_solo,
+                    .inGame = is_solo_en_cours,
+                    .mutex = mutex
+                };
+                if(pthread_create(&thread, NULL, partie_solo, (void *)&mes_args)){
+                    perror("pthread_create");
+                    continue;
                 }
             }
         }
