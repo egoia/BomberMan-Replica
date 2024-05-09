@@ -22,24 +22,30 @@ void refresh_game_affichage(board* b, line* l) {
                     break;
 
                 case 1:
-                    c = '#';//Mur destructible
+                    c = 'X';//Mur indestructible
                     break;
                 case 2 :
-                    c = 'X';//Mur Indestructible
+                    c = '#';//Mur destructible
                     break;
 
                 case 3 : 
-                    c = '0';//Joueur
-                    break;
-                case 4 : 
                     c = '*';//Bombe
                     break;
-                case 5 :
-                    c = '¤';//Zone de danger
-                    
-                    set_grid(b,x,y,0);
+                case 4 : 
+                    c = '¤';//Case exploser
                     break;
-
+                case 5 :
+                    c = '1';//J1                
+                    break;
+                case 6 :
+                    c = '2';//J2                
+                    break;
+                case 7 :
+                    c = '3';//J3
+                    break;
+                case 8 :
+                    c = '4';//J4
+                    break;
                 default:
                     c = '?';
                     break;

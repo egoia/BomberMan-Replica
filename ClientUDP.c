@@ -9,12 +9,8 @@
 #include <netinet/in.h>
 #include "gameUpdate.h"
 #include "type.h"
-
-
-#define SERVER_PORT 12120 // Le port sur lequel le serveur écoute
-#define LOCAL_PORT 10200  // Le port sur lequel votre client va recevoir des messages
-#define BUF_SIZE 1024
-#define SERVER_ADDR "ff02::1"  // L'adresse IPv6 du serveur
+#include "formatage.h"
+#include "clientUDP.h"
 
 typedef struct dataSend{
     board* b;
@@ -36,53 +32,58 @@ typedef struct dataRecv{
 
 
 void *send_data(void *arg) {
-    dataSend data=*(dataSend*)arg;
-    int sock = data.sock_send;
-    struct sockaddr_in6 server_addr=data.server_addr;
+    dataSend *data = (dataSend *)arg;
+    int sock = data->sock_send;
+    struct sockaddr_in6 server_addr = data->server_addr;
     char buffer[BUF_SIZE];
 
-    while (true) {
-        ACTION a=control();
-        int action=action_valide(a,data.b,data.j);
-        if(action ==-1)continue;
-        char buf[512];
-        message_action(buf,data.mode_jeu,data.nb_requete,data.j,action); 
-        sendto(sock, buf, strlen(buf), 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
-        memset(buffer, 0, BUF_SIZE);  // Clear the buffer after sending
+    while (1) {
+        ACTION a = control();
+        int action = action_valide(a, data->b, data->j);
+        if (action == -1) continue;
+        char *buf = message_action(data->mode_jeu, data->nb_requete, data->j, action);
+        if (buf == NULL) {
+            fprintf(stderr, "Action message failed\n");
+            break;
+        }
+        if (sendto(sock, buf, strlen(buf), 0, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
+            perror("sendto failed");
+            free(buf);
+            break;
+        }
+        free(buf);
+        memset(buffer, 0, BUF_SIZE);
+        data->nb_requete++;
         break;
     }
-
     return NULL;
 }
 
 void *receive_data(void *arg) {
-    dataRecv data=*(dataRecv*) arg;
-    int sock = data.sock_recv;
-    struct sockaddr_in6 client_addr=data.server_addr;
+    dataRecv *data = (dataRecv *)arg;
+    int sock = data->sock_recv;
+    struct sockaddr_in6 client_addr = data->server_addr;
     char buffer[BUF_SIZE];
     socklen_t addr_len = sizeof(client_addr);
 
     while (1) {
         int len = recvfrom(sock, buffer, BUF_SIZE, 0, (struct sockaddr*)&client_addr, &addr_len);
-        update_game(buffer,data.b);
+        if (len < 0) {
+            perror("recvfrom failed");
+            break;
+        }
+        update_game(buffer, data->b);
     }
-
     return NULL;
 }
-void message_action(char* buf,int mode,int nb_requete,joueur* j,int a){
-
-    unsigned short codereq = htons(mode);
-    unsigned short id= htons(j->id); 
-    unsigned short eq= htons(j->eq); 
-    unsigned short num= htons(nb_requete);
-    unsigned short action= htons(a);
-    memcpy(buf, &codereq, sizeof(codereq));
-    memcpy(buf + 2, &id, sizeof(id));
-    memcpy(buf + 4, &eq, sizeof(eq));
-    memcpy(buf + 6, &num, sizeof(num));
-    memcpy(buf + 8, &action, sizeof(action));
+char message_action(int mode,int nb_requete,joueur* j,int a){
+    return format_action(mode,j->id,j->eq,nb_requete,a);
      
 }
+void update_game(char* buffer,board* b){
+    deformat_fullgrid(buffer,b);
+}
+
 int action_valide(ACTION a, board * b,joueur * j){
     int val;
     int xd = 0;
@@ -132,9 +133,9 @@ int action_valide(ACTION a, board * b,joueur * j){
     else return -1;
 }
 
-void connexion_udp(board* b,joueur* j){
+void connexion_udp(int port,char* addr,board* b,joueur* j){
             
-    int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
+     int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sockSend < 0) {
         perror("Socket creation failed");
         exit(EXIT_FAILURE);
@@ -144,29 +145,41 @@ void connexion_udp(board* b,joueur* j){
     memset(&local_addr1, 0, sizeof(local_addr1));
     local_addr1.sin6_family = AF_INET6;
     local_addr1.sin6_addr = in6addr_any;
-    local_addr1.sin6_port = htons(LOCAL_PORT);
-
+    local_addr1.sin6_port = htons(port);
+    inet_pton(AF_INET6, addr, &local_addr1.sin6_addr);
     if (bind(sockSend, (struct sockaddr*)&local_addr1, sizeof(local_addr1)) < 0) {
-        perror("Bind failed");
+        perror("erreur failed");
         close(sockSend);
         exit(EXIT_FAILURE);
     }
-    dataSend* dataS=malloc(sizeof(dataSend));
-    dataS->b=b;
-    dataS->j=j;
-    dataS->sock_send=sockSend;
-    dataS->server_addr=local_addr1;
-    dataS->mode_jeu=0;
-            
-    pthread_t send;
-    pthread_create(&send,NULL,send_data,dataS);
-            
-    pthread_join(send,NULL);
+
+    dataSend *dataS = malloc(sizeof(dataSend));
+    if (dataS == NULL) {
+        perror("Malloc failed");
+        close(sockSend);
+        exit(EXIT_FAILURE);
+    }
+    dataS->b = b;
+    dataS->j = j;
+    dataS->sock_send = sockSend;
+    dataS->server_addr = local_addr1;
+    dataS->mode_jeu = 0;
+    dataS->nb_requete = 0;
+
+    pthread_t send_thread;
+    if (pthread_create(&send_thread, NULL, send_data, dataS) != 0) {
+        perror("Thread creation failed");
+        close(sockSend);
+        free(dataS);
+        exit(EXIT_FAILURE);
+    }
+
+    pthread_join(send_thread, NULL);
     close(sockSend);
     free(dataS);
 
 }
-void connexion_multicast(board * b,joueur* j){
+void connexion_multicast(int port,char* addr,board * b,joueur* j){
     int sockRecv = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sockRecv < 0) {
         perror("Socket creation failed");
@@ -177,7 +190,7 @@ void connexion_multicast(board * b,joueur* j){
     memset(&local_addr, 0, sizeof(local_addr));
     local_addr.sin6_family = AF_INET6;
     local_addr.sin6_addr = in6addr_any;
-    local_addr.sin6_port = htons(LOCAL_PORT);
+    local_addr.sin6_port = htons(port);
 
     if(bind(sockRecv, (struct sockaddr*)&local_addr, sizeof(local_addr))) {
         perror("erreur bind");
@@ -185,7 +198,7 @@ void connexion_multicast(board * b,joueur* j){
     }
 
     struct ipv6_mreq group;
-    inet_pton (AF_INET6, SERVER_ADDR, &group.ipv6mr_multiaddr.s6_addr);
+    inet_pton (AF_INET6, addr, &group.ipv6mr_multiaddr.s6_addr);
     group.ipv6mr_interface = if_nametoindex("eth0");
     if(setsockopt(sockRecv, IPPROTO_IPV6, IPV6_JOIN_GROUP, &group, sizeof(group))<0){
         perror("erreur abonnement groupe");
@@ -193,14 +206,24 @@ void connexion_multicast(board * b,joueur* j){
     }
 
     dataRecv* dataR=malloc(sizeof(dataRecv));
+    if (dataR == NULL) {
+        perror("Malloc failed");
+        close(sockRecv);
+        exit(EXIT_FAILURE);
+    }
     dataR->b=b;
     dataR->j=j;
     dataR->sock_recv=sockRecv;
     dataR->server_addr=local_addr;
 
     pthread_t recv;
-    pthread_create(&recv,NULL,receive_data,dataR);
-            
+    if (pthread_create(&recv, NULL, receive_data, dataR) != 0) {
+        perror("Thread creation failed");
+        close(sockRecv);
+        free(dataR);
+        exit(EXIT_FAILURE);
+    }
+
     pthread_join(recv,NULL);
 
     close(sockRecv);

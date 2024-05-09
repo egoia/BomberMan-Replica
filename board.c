@@ -18,9 +18,9 @@ void setup_board(board* board) {
         for(int j =0;j<board->h;j++){
             int random_number = rand() % 10;
             if(random_number==1)
-                set_grid(board,i,j,2);
-            else{
                 set_grid(board,i,j,1);
+            else{
+                set_grid(board,i,j,2);
             }
         }
 
