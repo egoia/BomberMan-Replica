@@ -20,7 +20,7 @@ struct joueur* setup_board(board* board) {
             if(random_number==1)
                 set_grid(board,i,j,1);
             else{
-                set_grid(board,i,j,1);
+                set_grid(board,i,j,2);
             }
         }
 

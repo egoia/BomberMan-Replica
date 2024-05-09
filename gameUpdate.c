@@ -190,6 +190,8 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
     for (int i = 0; i < 3; i++) {
         if (y - i < 0 || get_grid(jeu, x, y - i) == 1) break;
         set_grid(jeu, x, y - i, 4);
+        if (y - i < 0 || get_grid(jeu, x, y - i) == 1) break;
+        set_grid(jeu, x, y - i, 4);
     }
 
     // Bas
@@ -206,6 +208,8 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
 
     // Droite
     for (int i = 0; i < 3; i++) {
+        if (x + i >= jeu->w || get_grid(jeu, x + i, y) == 1) break;
+        set_grid(jeu, x + i, y, 4);
         if (x + i >= jeu->w || get_grid(jeu, x + i, y) == 1) break;
         set_grid(jeu, x + i, y, 4);
        
@@ -231,6 +235,7 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
 }
 
 void playerDead(joueur* player,board * jeu){
+    if(get_grid(jeu,player->posJ.x,player->posJ.y)==4){
     if(get_grid(jeu,player->posJ.x,player->posJ.y)==4){
         player->status=-1;
     }

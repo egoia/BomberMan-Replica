@@ -26,9 +26,11 @@ void refresh_game_affichage(board* b, line* l) {
                     break;
                 case 2 :
                     c = '#';//Mur destructible
+                    c = '#';//Mur destructible
                     break;
 
                 case 3 : 
+                    c = '*';//Bombe
                     c = '*';//Bombe
                     break;
                 case 4 : 
@@ -39,7 +41,6 @@ void refresh_game_affichage(board* b, line* l) {
                     
                     set_grid(b,x,y,0);
                     break;
-
                 default:
                     c = '?';
                     break;

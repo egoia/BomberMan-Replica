@@ -9,36 +9,51 @@
 #include "gameUpdate.h"
 #include "gameView.h"
 #include "clientTCP.h"
+#include "formatage.h"
+#include "clientUDP.h"
 
 int main(int argc, char* argv[])
 {   
-    //connexion TCP
     if(argc < 3) {
-      printf("ERREUR : format attendu :\n./mainClient [address] [port] [mode]");
+      printf("ERREUR : format attendu :\n./client [address] [port] [mode]");
       return 1;
     }
-    char port = argv[2];
-    char hostname = argv[1];
-    char codereq = argv[3];
+    char* port = argv[2];
+    char* hostname = argv[1];
+    char* codereq = argv[3];
+    
+    //Connexion TCP
+    struct adresse_mdiff addr=socket_client(port,hostname,codereq);
+    
+    int portUDP=addr.portUDP;
+    int portMdiff=addr.portmdiff;
+    char* addresse=addr.adresse;
+    int* entete=addr.entete;
 
+   
     board* b = malloc(sizeof(board));;
     line* l = malloc(sizeof(line));
+
     l->cursor = 0;
+  
     joueur* player=malloc(sizeof(joueur));
 
     pos p ;
     p.x = 0; p.y = 0;
     player->posJ=p;
+    player->id=entete[1];
+    player->eq=entete[2];
+    
+    connexion_udp(portUDP,addresse,b,player);
+    connexion_multicast(portMdiff,addresse,b,player);
+    
+
 
     init_View();
     
     while (true) {
-        updateGameStatus();
         refresh_game_affichage(b, l);
-        ACTION a = control(l);
-        //update_bomb_player(player,b); // Mettre à jour le statut des bombes coté serveur 
-        if (perform_action(b, player, a)) break;   
-        usleep(30*1000); // 30 ms par cycle
+        usleep(30*1000);
     }
     free_board(b);
 

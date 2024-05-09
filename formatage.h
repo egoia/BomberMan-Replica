@@ -1,3 +1,5 @@
+#ifndef FORMATAGE_H
+#define FORMATAGE_H 
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
@@ -37,3 +39,4 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
 int deformat_fullgrid(char* mess, board* plateau);
 char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case_t* changements);
 int deformat_partialgrid(char* mess, board* plateau);
+#endif
