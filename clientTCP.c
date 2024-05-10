@@ -1,36 +1,38 @@
 #include "clientTCP.h"
 
-struct adresse_mdiff socket_client(char* port, char* address, int codereq) { 
-    //initialiser et remplir les structures de addrinfo
+struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* sock) { 
+    // Initialisation des structures addrinfo
     struct addrinfo hints, *p, *r;
     int ret;    
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET6;
     hints.ai_socktype = SOCK_STREAM;
      
-    //appel a getaddrinfo
+    // Appel à getaddrinfo
     if ((ret = getaddrinfo(address, port, &hints, &r)) != 0){
-      fprintf(stderr, "erreur getaddrinfo : %s\n", gai_strerror(ret));
-      exit(1);
+        fprintf(stderr, "Erreur getaddrinfo : %s\n", gai_strerror(ret));
+        exit(1);
     }
 
-    //recherche connexion valide
-    int* sock = malloc(sizeof(int));
-    p = r;
-    while(p != NULL){
-      if((*sock = socket(p->ai_family, p->ai_socktype, p->ai_protocol)) > 0){
-        if(connect(*sock, p->ai_addr, p->ai_addrlen) == 0)
-        break;
+    // Recherche d'une connexion valide
+    for (p = r; p != NULL; p = p->ai_next) {
+        *sock = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
+        if (*sock > 0 && connect(*sock, p->ai_addr, p->ai_addrlen) == 0) {
+            break;
+        }
         close(*sock);
-      } 
-      p = p->ai_next;
-    }   
+    }
 
-    if (p == NULL) exit(1);  
+    if (p == NULL) {
+        fprintf(stderr, "Aucune connexion valide trouvée.\n");
+        freeaddrinfo(r);
+        exit(1);
+    }
 
     printf("Connecté\n");
     freeaddrinfo(r);
 
+    // Envoi des données
     char* buf = format_entete(codereq, 0, 0);
     int envoi = 0;
     while(envoi<2) {
@@ -39,28 +41,30 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq) {
       if(env == -1) {
         perror("Erreur send");
         close(*sock);
-        free(sock);
+        //free(sock);
         exit(1);
       }
       envoi+=env;
     }
     free(buf);
-    printf("dasn tcp\n");
+    
+    // Réception des données
     char buf2[22];
-    int recu = 0;
-    while(recu < 22) {
-      printf("dans le buf\n ");
-      int rcv = recv(*sock, buf2+recu,22-recu, 0);
-      printf("dans le buf %s",buf2);
-      if (rcv < 0) {
-          perror("erreur recv");
-          close(*sock);
-          free(sock);
-          exit(1);
-      }
-      recu+=rcv;
+    size_t recu = 0;
+    while (recu < sizeof(buf2)) {
+        int rcv = recv(*sock, buf2 + recu, sizeof(buf2) - recu, 0); // En mode bloquant
+        if (rcv == 0) {
+            printf("Le serveur a fermé la connexion.\n");
+            break;
+        } else if (rcv < 0) {
+            perror("Erreur recv");
+            close(*sock);
+            exit(1);
+        }
+        recu += rcv;
     }
-    printf("dasn tcp\n");
+
+    printf("Réception complète : %s\n", buf2);
     struct adresse_mdiff res = deformat_adress_mdiff(buf2);
 
     return res;

@@ -11,5 +11,5 @@
 #include <netdb.h>
 #include "formatage.h"
 
-struct adresse_mdiff socket_client(char* port, char* address, int codereq);
+struct adresse_mdiff socket_client(char* port, char* address, int codereq,int * sock);
 #endif

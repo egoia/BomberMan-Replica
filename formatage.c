@@ -107,6 +107,7 @@ char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t 
     memcpy(mess, entete, sizeof(uint16_t));
     free(entete);
     
+    
     portUDP = htons(portUDP);
     memcpy(mess+2, &portUDP,sizeof(uint16_t));
 
@@ -115,7 +116,7 @@ char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t 
 
 
     memcpy(mess+6, adresse, strlen(adresse));
-
+    
     return mess;
 }
 

@@ -21,9 +21,11 @@ void *send_data(void *arg) {
     char buffer[BUF_SIZE];
 
     while (1) {
+        
         ACTION a = control();
         int action = action_Player(a, data->b, data->j);
         if (action == -1) continue;
+
         char *buf = message_action(data->mode_jeu, data->nb_requete, data->j, action);
         if (buf == NULL) {
             fprintf(stderr, "Action message failed\n");
@@ -37,8 +39,9 @@ void *send_data(void *arg) {
         free(buf);
         memset(buffer, 0, BUF_SIZE);
         data->nb_requete++;
-        break;
+        //break;
     }
+    close(sock);
     return NULL;
 }
 
@@ -96,9 +99,9 @@ int action_Player(ACTION a, board * b,joueur * j){
             return -1;
         case QUIT:
             return -2;
-        default: break;
+        default: return -1;
     }
-    
+
     int newX = j->posJ.x + xd;
     int newY = j->posJ.y + yd;
 
@@ -130,11 +133,6 @@ void connexion_udp(int port,char* addr,board* b,joueur* j){
     local_addr1.sin6_addr = in6addr_any;
     local_addr1.sin6_port = htons(port);
     inet_pton(AF_INET6, addr, &local_addr1.sin6_addr);
-    if (bind(sockSend, (struct sockaddr*)&local_addr1, sizeof(local_addr1)) < 0) {
-        perror("erreur failed");
-        close(sockSend);
-        exit(EXIT_FAILURE);
-    }
 
     dataSend *dataS = malloc(sizeof(dataSend));
     if (dataS == NULL) {
@@ -150,15 +148,16 @@ void connexion_udp(int port,char* addr,board* b,joueur* j){
     dataS->nb_requete = 0;
 
     pthread_t send_thread;
+     printf("laa\n"); 
     if (pthread_create(&send_thread, NULL, send_data, dataS) != 0) {
         perror("Thread creation failed");
         close(sockSend);
         free(dataS);
         exit(EXIT_FAILURE);
     }
-
-    pthread_join(send_thread, NULL);
-    close(sockSend);
+    printf("laa1\n");   
+    //pthread_join(send_thread, NULL);
+    printf("laa2\n");   
     free(dataS);
 
 }
@@ -175,10 +174,6 @@ void connexion_multicast(int port,char* addr,board * b,joueur* j){
     local_addr.sin6_addr = in6addr_any;
     local_addr.sin6_port = htons(port);
 
-    if(bind(sockRecv, (struct sockaddr*)&local_addr, sizeof(local_addr))) {
-        perror("erreur bind");
-        close(sockRecv);
-    }
 
     struct ipv6_mreq group;
     inet_pton (AF_INET6, addr, &group.ipv6mr_multiaddr.s6_addr);
@@ -207,8 +202,4 @@ void connexion_multicast(int port,char* addr,board * b,joueur* j){
         exit(EXIT_FAILURE);
     }
 
-    pthread_join(recv,NULL);
-
-    close(sockRecv);
-    free(dataR);
 }

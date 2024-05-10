@@ -199,8 +199,8 @@ void* game_solo(void* args){
 }
 
 void *communication_tcp(void *args) {
-    struct tcp_thread_args *mes_args = (struct tcp_thread_args *)args;
 
+    struct tcp_thread_args *mes_args = (struct tcp_thread_args *)args;
     int* partie = mes_args->partie;
     int id = mes_args->id_joueur;
     int sock = mes_args->partie[id];
@@ -208,7 +208,7 @@ void *communication_tcp(void *args) {
     pthread_mutex_t* mutex = mes_args->mutex;
     pthread_mutex_t* mutex_tchat = mes_args->mutex_tchat;
     int* nb_fini = mes_args->nb_fini;
-
+    
     while(1) {
         pthread_mutex_lock(mutex);
         if(!*partie_en_cours){
@@ -234,6 +234,7 @@ void *communication_tcp(void *args) {
             continue;
         }
 
+
         int* msg_deformate = deformat_entete_tchat(buf);
         int len = msg_deformate[3];
         char buf2[len];
@@ -248,6 +249,7 @@ void *communication_tcp(void *args) {
             }
             recu+=rcv;
         }
+
         char* message = format_tchat(msg_deformate[0], msg_deformate[1], msg_deformate[2], len, buf2);
         for(size_t i = 0; i<4; ++i) {
             if (i!=id) {
@@ -263,7 +265,9 @@ void *communication_tcp(void *args) {
                 }
                 pthread_mutex_unlock(mutex_tchat);
             }
-        }
+        }               
+        
+
         free(message);
         free(msg_deformate);
     }
@@ -354,8 +358,7 @@ char* new_adress_mdiff(int i){
     snprintf(suf_add_mdiff, sizeof(suf_add_mdiff), "%x", i);
 
     char* add_mdiff = malloc(INET6_ADDRSTRLEN);
-    snprintf(add_mdiff, strlen(add_mdiff), "%s%s", PREF_MULTICAST_ADDR, suf_add_mdiff);
-    
+    snprintf(add_mdiff, INET6_ADDRSTRLEN, "%s%s", PREF_MULTICAST_ADDR, suf_add_mdiff);
     return add_mdiff;
 }
 
@@ -423,8 +426,8 @@ int main(int argc, char** argv) {
 
     // multidiff
     int cpt_mdiff = 0;
-    char* adr_mdiff_solo = malloc(INET6_ADDRSTRLEN);
-    //memcpy(adr_mdiff_solo, new_adress_mdiff(cpt_mdiff), sizeof(INET6_ADDRSTRLEN));
+    char* adr_mdiff_solo = new_adress_mdiff(cpt_mdiff);
+
     int port_mdiff_solo = port;
     struct sockaddr_in6 sock_adresse_mdiff_solo; 
     int sock_mdiff_solo = new_mdiff(port_mdiff_solo, adr_mdiff_solo, sock_adresse_mdiff_solo);
@@ -439,12 +442,15 @@ int main(int argc, char** argv) {
     while(1) {
         
         int* socket_client = malloc(sizeof(int));
+        
         *(socket_client) = accept(socket_serveur, NULL, NULL);
+
         if (*(socket_client) == -1) {
             perror("création socket_client échouée");
             free(socket_client);
             continue;
         }
+        else{printf("oue\n");}
         
         char* buf = malloc(2); // 16 bits 2 octets
         memset(buf, 0, 2);
@@ -462,15 +468,14 @@ int main(int argc, char** argv) {
         
         // création des parties solo et equipes
         int* entete = deformat_entete(buf);
-        fprintf(stderr, "lalallal\n");
         int codereq = entete[0]; 
-        fprintf(stderr, "%d\n", codereq);
         free(buf);
         free(entete);
         int id_joueur;
         int id_equipe = 0;
         if(codereq==1){ 
-            if(nbj_solo == 4) {
+            if(nbj_solo == 4 ) {
+                printf("ici\n");
                 port = (port!=65535) ? port+1 : 49152;
                 sock_udp_solo = new_udp(port);
                 port_UDP_solo = port;
@@ -479,7 +484,6 @@ int main(int argc, char** argv) {
                 nbj_solo = 0;
 
                 port = (port!=65535) ? port+1 : 49152;
-                adr_mdiff_solo = new_adress_mdiff(cpt_mdiff);
                 sock_mdiff_solo = new_mdiff(port, adr_mdiff_solo, sock_adresse_mdiff_solo);
                 port_mdiff_solo = port;
                 cpt_mdiff+=1;
@@ -490,11 +494,11 @@ int main(int argc, char** argv) {
             nbj_solo+=1;
                 
             // Envoi des infromations au client 
-          
             char* a_envoyer =  format_adress_mdiff(9, id_joueur, 0, port_UDP_solo, port_mdiff_solo, adr_mdiff_solo);
-            int t = strlen(a_envoyer);
+            int t = 22;
             int sent = 0;
             while (sent<t) {
+                
                 int envoi = send(*socket_client, a_envoyer+sent, t-sent, 0);
                 if (envoi < 0) {
                     perror("Erreur send info au client");
@@ -502,7 +506,7 @@ int main(int argc, char** argv) {
                 }
                 sent+=envoi;
             }
-             fprintf(stderr,"aapres envoyer\n");
+             
         }
         else if(codereq==2){
             if(nbj_ekip == 4) {
@@ -545,9 +549,10 @@ int main(int argc, char** argv) {
         // Réception confirmation du joueur
         memset(buf, 0, 2);
         int rec2 = 0;
+
         while(rec2<2){
-            printf("re\n");
-            int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
+            
+            int rcv = recv(*socket_client, buf+rec2, sizeof(buf)-rec2, 0);
             if (rcv < 0) {
                 perror("erreur recv");
                 close(*socket_client);
@@ -564,7 +569,7 @@ int main(int argc, char** argv) {
         if(codereq==3) {
             
             if(nbj_solo==4) {
-
+                
                 pthread_mutex_t *mutex;
                 mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
                 pthread_mutex_init(mutex, NULL);
@@ -573,18 +578,24 @@ int main(int argc, char** argv) {
                 pthread_mutex_init(mutex_tchat, NULL);
                 int* nb_fini = malloc(sizeof(int));
                 *nb_fini = 0;
-
                 for(size_t i = 0; i<4; ++i) {
                     pthread_t thread;
-                    struct tcp_thread_args mes_args = {
-                        .partie = {partie_solo[0], partie_solo[1], partie_solo[2], partie_solo[3]},
-                        .id_joueur = i,
-                        .partie_en_cours = is_solo_en_cours,
-                        .mutex = mutex,
-                        .mutex_tchat = mutex_tchat,
-                        .nb_fini = nb_fini 
-                    };
-                    if(pthread_create(&thread, NULL, communication_tcp, (void *)&mes_args)){
+                    struct tcp_thread_args *mes_args = malloc(sizeof(struct tcp_thread_args));
+                    if (mes_args == NULL) {
+                        perror("Malloc failed for mes_args");
+                        exit(EXIT_FAILURE);
+                    }
+                    for (int i = 0; i < 4; i++) {
+                        mes_args->partie[i] = partie_solo[i];
+                    }
+                    mes_args->id_joueur = i;
+                    mes_args->id_joueur = i;
+                    mes_args->partie_en_cours = is_solo_en_cours;
+                    mes_args->mutex = mutex;
+                    mes_args->mutex_tchat = mutex_tchat;
+                    mes_args->nb_fini = nb_fini;
+                
+                    if(pthread_create(&thread, NULL, communication_tcp, (void *)mes_args)){
                         perror("pthread_create");
                         continue;
                     }
@@ -619,6 +630,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
+        printf("lafinb\n");
 
     }
 
