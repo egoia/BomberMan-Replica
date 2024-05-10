@@ -236,7 +236,6 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
 
 void playerDead(joueur* player,board * jeu){
     if(get_grid(jeu,player->posJ.x,player->posJ.y)==4){
-    if(get_grid(jeu,player->posJ.x,player->posJ.y)==4){
         player->status=-1;
     }
 }

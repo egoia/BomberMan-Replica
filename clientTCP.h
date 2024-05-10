@@ -1,3 +1,5 @@
+#ifndef CLIENTTCP_H
+#define CLIENTTCP_H
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
@@ -10,3 +12,4 @@
 #include "formatage.h"
 
 struct adresse_mdiff socket_client(char* port, char* address, int codereq);
+#endif

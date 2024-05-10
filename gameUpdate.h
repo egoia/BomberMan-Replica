@@ -12,7 +12,7 @@
 
 void explode_bomb(struct board* jeu, struct bombe* bombe);
 ACTION control(/*line* l*/);
-bool perform_action(board* b, joueur* player, ACTION a);
-void update_bomb_player(struct joueur* player, struct board* jeu);
+bool perform_action(board* b, joueur* player, action a);
+void update_bomb_player(struct joueur* player, struct board* jeu,int time);
 
 #endif

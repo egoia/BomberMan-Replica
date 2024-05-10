@@ -10,6 +10,8 @@
 #include <stdbool.h>
 #include <errno.h>
 #include "board.h"
+#include "gameUpdate.h"
+#include "gameView.h"   
 #include <time.h>
 
 #define PORT 4242
@@ -99,7 +101,7 @@ void* partie_solo(void* args){
 
             //update les bombes
             for(int i=0; i<4; i++){
-                update_bomb_player((joueurs+i), delay_board, freq_time_diff);
+                update_bomb_player((joueurs+i), &delay_board, freq_time_diff);
             }
 
             //est ce que des gens sont morts
@@ -111,7 +113,7 @@ void* partie_solo(void* args){
             for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
                     if((*(joueurs+i)).status!=-1){
-                        perform_action(delay_board, (joueurs+i), *(actions+i+j));
+                        perform_action(&delay_board, (joueurs+i), *(actions+i+j));
                     }
                 }
             }
@@ -310,7 +312,7 @@ int new_udp(int port) {
     inet_pton(AF_INET6, ADDR, &servaddr.sin6_addr);
     servaddr.sin6_port = htons(port);
 
-    if((bind(sock_fd, (struct sockaddr *)&servaddr, sizeof(struct sockaddr_in)))<0) {
+    if((bind(sock_fd, (struct sockaddr *)&servaddr, sizeof(servaddr)))<0) {
         perror("echec bind");
         exit(1);
     }
@@ -324,11 +326,14 @@ int new_mdiff(int port, char* address, struct sockaddr_in6 servaddr) {
         perror("création socket serveur udp échouée");
         exit(1);
     }
-
+    
     memset(&servaddr, 0, sizeof(servaddr));
+    fprintf(stderr,"isci");
     servaddr.sin6_family = AF_INET6;
     inet_pton(AF_INET6, address, &servaddr.sin6_addr);
+    fprintf(stderr,"isci2");
     servaddr.sin6_port = htons(port);
+    fprintf(stderr,"isci");
 
     /*int ifindex = if_nametoindex("eth0");
     if(ifindex == 0) {
@@ -351,6 +356,10 @@ char* new_adress_mdiff(int i){
 }
 
 int main(int argc, char** argv) {
+    if(argc<2){
+        fprintf(stderr,"Format incorrect");
+        exit(1);
+    }
     // Création socket serveur
     int socket_serveur = socket(PF_INET6, SOCK_STREAM, 0);
     if (socket_serveur < 0) {
@@ -411,6 +420,7 @@ int main(int argc, char** argv) {
     // multidiff
     int cpt_mdiff = 0;
     char* adr_mdiff_solo = new_adress_mdiff(cpt_mdiff);
+    printf("ca passe\n");
     int port_mdiff_solo = port;
     struct sockaddr_in6 sock_adresse_mdiff_solo; 
     int sock_mdiff_solo = new_mdiff(port_mdiff_solo, adr_mdiff_solo, sock_adresse_mdiff_solo);
@@ -423,7 +433,7 @@ int main(int argc, char** argv) {
     cpt_mdiff+=1;
     
     
-
+    printf("ca passe\n");
     while(1) {
         int* socket_client = malloc(sizeof(int));
         *(socket_client) = accept(socket_serveur, NULL, NULL);

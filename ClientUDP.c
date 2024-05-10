@@ -12,23 +12,6 @@
 #include "formatage.h"
 #include "clientUDP.h"
 
-typedef struct dataSend{
-    board* b;
-    joueur* j;
-    int sock_send;
-    int nb_requete;
-    int mode_jeu;
-
-    struct sockaddr_in6 server_addr;
-} dataSend;
-        
-typedef struct dataRecv{
-    board* b;
-    joueur* j;
-    int sock_recv;
-   struct sockaddr_in6 server_addr;
-} dataRecv;
-
 
 
 void *send_data(void *arg) {
@@ -39,7 +22,7 @@ void *send_data(void *arg) {
 
     while (1) {
         ACTION a = control();
-        int action = action_valide(a, data->b, data->j);
+        int action = action_Player(a, data->b, data->j);
         if (action == -1) continue;
         char *buf = message_action(data->mode_jeu, data->nb_requete, data->j, action);
         if (buf == NULL) {
@@ -76,7 +59,7 @@ void *receive_data(void *arg) {
     }
     return NULL;
 }
-char message_action(int mode,int nb_requete,joueur* j,int a){
+char* message_action(int mode,int nb_requete,joueur* j,int a){
     return format_action(mode,j->id,j->eq,nb_requete,a);
      
 }
@@ -84,7 +67,7 @@ void update_game(char* buffer,board* b){
     deformat_fullgrid(buffer,b);
 }
 
-int action_valide(ACTION a, board * b,joueur * j){
+int action_Player(ACTION a, board * b,joueur * j){
     int val;
     int xd = 0;
     int yd = 0;

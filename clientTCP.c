@@ -57,16 +57,3 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq) {
 
     return res;
 }
-
-int main(int argc, char* argv[]) {
-    
-
-    // 1 connexion tcp du début
-    // 2 envoyer un msg pour dire que je veux rejoindre 
-    // une partie (et quel type) en utilisant formatage
-    // 3 recevoir adresse et port pour connecter
-    // 4 faire en sorte qu'il s'y connecte
-    // voir avec romain fonction pour le chat
-    // pour envoi d'un msg (fusionner code avec romain)
-
-}

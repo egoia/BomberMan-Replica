@@ -1,3 +1,5 @@
+#ifndef CLIENTUDP_H  
+#define CLIENTUDP_H
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -6,17 +8,13 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
+ #include <net/if.h>
 
 #include "gameUpdate.h"
 #include "type.h"
 #include "formatage.h"
 
 #define BUF_SIZE 1024
-
-typedef enum {
-    LEFT, RIGHT, UP, DOWN, DROP_BOMB, QUIT
-} ACTION;
-
 typedef struct {
     board* b;
     joueur* j;
@@ -36,8 +34,9 @@ typedef struct {
 // Function Prototypes
 void *send_data(void *arg);
 void *receive_data(void *arg);
-char message_action(int mode, int nb_requete, joueur* j, int a);
+char* message_action(int mode, int nb_requete, joueur* j, int a);
 void update_game(char* buffer, board* b);
-int action_valide(ACTION a, board* b, joueur* j);
+int action_Player(ACTION a, board* b, joueur* j);
 void connexion_udp(int port, char* addr, board* b, joueur* j);
 void connexion_multicast(int port, char* addr, board* b, joueur* j);
+#endif

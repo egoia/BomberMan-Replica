@@ -23,7 +23,7 @@ int main(int argc, char* argv[])
     char* codereq = argv[3];
     
     //Connexion TCP
-    struct adresse_mdiff addr=socket_client(port,hostname,codereq);
+    struct adresse_mdiff addr=socket_client(port,hostname,atoi(codereq));
     
     int portUDP=addr.portUDP;
     int portMdiff=addr.portmdiff;
@@ -58,7 +58,7 @@ int main(int argc, char* argv[])
     free_board(b);
 
     curs_set(1); // Set the cursor to visible again
-    endwin(); /* End curses mode */
+    endwin(); 
 
     free(player); free(l); free(b);
 

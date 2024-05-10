@@ -26,15 +26,13 @@ void refresh_game_affichage(board* b, line* l) {
                     break;
                 case 2 :
                     c = '#';//Mur destructible
-                    c = '#';//Mur destructible
                     break;
 
                 case 3 : 
-                    c = '*';//Bombe
-                    c = '*';//Bombe
+                    c = '*';//Bombe             
                     break;
                 case 4 : 
-                    c = '¤';//Zone de danger
+                    c = '?';//Zone de danger
                     break;
                 case 5 :
                     c = 'O'; //Joueur
