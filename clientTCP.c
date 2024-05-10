@@ -31,13 +31,18 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq) {
     printf("Connecté\n");
     freeaddrinfo(r);
 
-    char* buf = format_entete(codereq, -1, -1);
-    int env = send(*sock, buf, sizeof(buf), 0);
-    if(env == -1) {
-      perror("Erreur send");
-      close(*sock);
-      free(sock);
-      exit(1);
+    char* buf = format_entete(codereq, 0, 0);
+    int envoi = 0;
+    while(envoi<2) {
+      int env = send(*sock, buf+envoi, sizeof(buf)-envoi, 0);
+      
+      if(env == -1) {
+        perror("Erreur send");
+        close(*sock);
+        free(sock);
+        exit(1);
+      }
+      envoi+=env;
     }
     free(buf);
 

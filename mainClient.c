@@ -14,8 +14,8 @@
 
 int main(int argc, char* argv[])
 {   
-    if(argc < 3) {
-      printf("ERREUR : format attendu :\n./client [address] [port] [mode]");
+    if(argc < 4) {
+      printf("ERREUR : format attendu :\n./client [address] [port] [mode]\n");
       return 1;
     }
     char* port = argv[2];

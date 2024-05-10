@@ -58,7 +58,7 @@ case_t* changements(board old, board new, int* nb){
     return cases;
 }
 
-void* partie_solo(void* args){
+void* game_solo(void* args){
 
     struct game_args* mes_args = (struct game_args*)(args);
 
@@ -328,12 +328,10 @@ int new_mdiff(int port, char* address, struct sockaddr_in6 servaddr) {
     }
     
     memset(&servaddr, 0, sizeof(servaddr));
-    fprintf(stderr,"isci");
+
     servaddr.sin6_family = AF_INET6;
-    inet_pton(AF_INET6, address, &servaddr.sin6_addr);
-    fprintf(stderr,"isci2");
     servaddr.sin6_port = htons(port);
-    fprintf(stderr,"isci");
+    inet_pton(AF_INET6, address, &servaddr.sin6_addr);
 
     /*int ifindex = if_nametoindex("eth0");
     if(ifindex == 0) {
@@ -350,14 +348,16 @@ int new_mdiff(int port, char* address, struct sockaddr_in6 servaddr) {
 char* new_adress_mdiff(int i){
     char suf_add_mdiff[4];
     snprintf(suf_add_mdiff, sizeof(suf_add_mdiff), "%x", i);
-    char add_mdiff[INET6_ADDRSTRLEN];
-    snprintf(add_mdiff, sizeof(add_mdiff), "%s%s", PREF_MULTICAST_ADDR, suf_add_mdiff);
+
+    char* add_mdiff = malloc(INET6_ADDRSTRLEN);
+    snprintf(add_mdiff, strlen(add_mdiff), "%s%s", PREF_MULTICAST_ADDR, suf_add_mdiff);
+    
     return add_mdiff;
 }
 
 int main(int argc, char** argv) {
     if(argc<2){
-        fprintf(stderr,"Format incorrect");
+        fprintf(stderr,"Format incorrect\n");
         exit(1);
     }
     // Création socket serveur
@@ -419,8 +419,8 @@ int main(int argc, char** argv) {
 
     // multidiff
     int cpt_mdiff = 0;
-    char* adr_mdiff_solo = new_adress_mdiff(cpt_mdiff);
-    printf("ca passe\n");
+    char* adr_mdiff_solo = malloc(INET6_ADDRSTRLEN);
+    //memcpy(adr_mdiff_solo, new_adress_mdiff(cpt_mdiff), sizeof(INET6_ADDRSTRLEN));
     int port_mdiff_solo = port;
     struct sockaddr_in6 sock_adresse_mdiff_solo; 
     int sock_mdiff_solo = new_mdiff(port_mdiff_solo, adr_mdiff_solo, sock_adresse_mdiff_solo);
@@ -432,9 +432,8 @@ int main(int argc, char** argv) {
     int sock_mdiff_equipe = new_mdiff(port_mdiff_equipe, adr_mdiff_equipe, sock_adresse_mdiff_equipe);
     cpt_mdiff+=1;
     
-    
-    printf("ca passe\n");
     while(1) {
+        
         int* socket_client = malloc(sizeof(int));
         *(socket_client) = accept(socket_serveur, NULL, NULL);
         if (*(socket_client) == -1) {
@@ -442,8 +441,8 @@ int main(int argc, char** argv) {
             free(socket_client);
             continue;
         }
-
-        char buf[2]; // 16 bits 2 octets
+        
+        char* buf = malloc(2); // 16 bits 2 octets
         memset(buf, 0, sizeof(buf));
         int rec = 0;
         while(rec<2){
@@ -456,14 +455,18 @@ int main(int argc, char** argv) {
             }
             rec+=rcv;
         }
-
+        
         // création des parties solo et equipes
         int* entete = deformat_entete(buf);
-        int codereq = entete[0]; 
+        free(buf);
+        
+        fprintf(stderr, "lalallal\n");
+        int codereq = *entete; 
+        fprintf(stderr, "%d\n", codereq);
         free(entete);
         int id_joueur;
         int id_equipe = 0;
-        if(codereq==1){
+        if(codereq==1){ 
             if(nbj_solo == 4) {
                 port = (port!=65535) ? port+1 : 49152;
                 sock_udp_solo = new_udp(port);
@@ -586,7 +589,7 @@ int main(int argc, char** argv) {
                     .inGame = is_solo_en_cours,
                     .mutex = mutex
                 };
-                if(pthread_create(&thread, NULL, partie_solo, (void *)&mes_args)){
+                if(pthread_create(&thread, NULL, game_solo, (void *)&mes_args)){
                     perror("pthread_create");
                     continue;
                 }

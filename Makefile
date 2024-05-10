@@ -1,5 +1,5 @@
 SERVEUR_TARGET = serveur 
-CLIENT_TARGET = CLIENT_TARGET
+CLIENT_TARGET = client
 
 CC = gcc
 
@@ -10,7 +10,10 @@ CLIENT_SRCS = mainClient.c clientTCP.c formatage.c gameView.c gameUpdate.c board
 SERVEUR_SRCS = serveurTCP.c formatage.c gameView.c gameUpdate.c board.c
 
 
-all: $(CLIENT_TARGET) $(SERVEUR_TARGET)
+#client: $(CLIENT_TARGET) 
+#serveur: $(SERVEUR_TARGET)
+
+all : $(CLIENT_TARGET) $(SERVEUR_TARGET)
 
 $(CLIENT_TARGET) : $(CLIENT_SRCS)
 	$(CC) $(CFLAGS) -o $(CLIENT_TARGET) $(CLIENT_SRCS) $(NCURSE)

@@ -31,7 +31,6 @@ int* deformat_entete(char* message){
     uint16_t eq = (entete>>15);
     tab[2]=eq;
 
-
     return tab;
 }
 
@@ -257,13 +256,13 @@ int deformat_partialgrid(char* mess, board* plateau){
 }
 
 
-
-/*int main(){
+/*
+int main(){
     char* hihi = "fd27::1";
-    char* lala=format_adress_mdiff(13,3,0,1580, 8041, hihi );
+    char* lala=format_entete(13,3,0);
     for(int i=0;i<3;i++){
         printf("%02X\n",(unsigned char)lala[i]);
     }
-    struct adresse_mdiff hehe=deformat_adress_mdiff(lala);
-    printf("%d %d %d %d %d %s",hehe.entete[0], hehe.entete[1], hehe.entete[2], hehe.portUDP, hehe.portmdiff, hehe.adresse);
+    int* entete=deformat_entete(lala);
+    printf("%d %d %d ",entete[0], entete[1], entete[2]);
 }*/
