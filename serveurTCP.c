@@ -13,6 +13,7 @@
 #include "gameUpdate.h"
 #include "gameView.h"   
 #include <time.h>
+#include "formatage.h"
 
 #define PORT 4242
 #define ADDR "localhost"
@@ -97,7 +98,7 @@ void* game_solo(void* args){
 
         if(freq_time_diff>=FREQ){
             //enlever zone de danger
-            update_dangerzone(delay_board);
+            update_dangerzone(&delay_board);
 
             //update les bombes
             for(int i=0; i<4; i++){
@@ -106,7 +107,7 @@ void* game_solo(void* args){
 
             //est ce que des gens sont morts
             for(int i=0; i<4; i++){
-                playerDead((joueurs+i), delay_board);
+                playerDead((joueurs+i), &delay_board);
             }
 
             //traiter les derniere demandes des joueurs
@@ -193,6 +194,8 @@ void* game_solo(void* args){
     free(actions);
     free_board(plateau);
     free(mes_args);    
+
+    return NULL;
 }
 
 void *communication_tcp(void *args) {
@@ -285,12 +288,13 @@ void *communication_tcp(void *args) {
     free(partie_en_cours);
 
     pthread_mutex_lock(mutex_tchat);
-    *(nb_fini)++;
+    *(nb_fini)+=1;
     if(*nb_fini==4){
         pthread_mutex_destroy(mutex);
         free(mutex);
         pthread_mutex_destroy(mutex_tchat);
         free(mutex_tchat);
+        free(nb_fini);
     }
     pthread_mutex_unlock(mutex_tchat);
 
@@ -443,7 +447,7 @@ int main(int argc, char** argv) {
         }
         
         char* buf = malloc(2); // 16 bits 2 octets
-        memset(buf, 0, sizeof(buf));
+        memset(buf, 0, 2);
         int rec = 0;
         while(rec<2){
             int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
@@ -458,11 +462,10 @@ int main(int argc, char** argv) {
         
         // création des parties solo et equipes
         int* entete = deformat_entete(buf);
-        free(buf);
-        
         fprintf(stderr, "lalallal\n");
-        int codereq = *entete; 
+        int codereq = entete[0]; 
         fprintf(stderr, "%d\n", codereq);
+        free(buf);
         free(entete);
         int id_joueur;
         int id_equipe = 0;
@@ -470,6 +473,7 @@ int main(int argc, char** argv) {
             if(nbj_solo == 4) {
                 port = (port!=65535) ? port+1 : 49152;
                 sock_udp_solo = new_udp(port);
+                port_UDP_solo = port;
 
                 partie_solo = malloc(4*sizeof(int));
                 nbj_solo = 0;
@@ -486,7 +490,7 @@ int main(int argc, char** argv) {
             nbj_solo+=1;
                 
             // Envoi des infromations au client 
-            char* a_envoyer =  format_adress_mdiff(9, id_joueur, 0, port, port_mdiff_solo, adr_mdiff_solo);
+            char* a_envoyer =  format_adress_mdiff(9, id_joueur, 0, port_UDP_solo, port_mdiff_solo, adr_mdiff_solo);
             int t = strlen(a_envoyer);
             int sent = 0;
             while (sent!=t) {
@@ -502,6 +506,7 @@ int main(int argc, char** argv) {
             if(nbj_ekip == 4) {
                 port = (port!=65535) ? port+1 : 49152;
                 sock_udp_equipe = new_udp(port);
+                port_UDP_equipe = port;
 
                 partie_equipe = malloc(4*sizeof(int));
                 nbj_ekip = 0;
@@ -518,7 +523,7 @@ int main(int argc, char** argv) {
             id_equipe = (nbj_ekip<3) ? 0 : 1;
 
              // Envoi des infromations au client 
-            char* a_envoyer =  format_adress_mdiff(10, id_joueur, id_equipe, port, port_mdiff_equipe, adr_mdiff_equipe);
+            char* a_envoyer =  format_adress_mdiff(10, id_joueur, id_equipe, port_UDP_equipe, port_mdiff_equipe, adr_mdiff_equipe);
             int t = strlen(a_envoyer);
             int sent = 0;
             while (sent!=t) {
@@ -536,7 +541,7 @@ int main(int argc, char** argv) {
         }
 
         // Réception confirmation du joueur
-        memset(buf, 0, sizeof(buf));
+        memset(buf, 0, 2);
         int rec2 = 0;
         while(rec2<2){
             int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
@@ -582,14 +587,14 @@ int main(int argc, char** argv) {
                     }
                 }
                 pthread_t thread;
-                struct game_args mes_args = {
+                struct game_args partie_args = {
                     .socket_udp = sock_udp_solo,
                     .socket_mdiff = sock_mdiff_solo,
                     .addr_mdiff = sock_adresse_mdiff_solo,
                     .inGame = is_solo_en_cours,
                     .mutex = mutex
                 };
-                if(pthread_create(&thread, NULL, game_solo, (void *)&mes_args)){
+                if(pthread_create(&thread, NULL, game_solo, (void *)&partie_args)){
                     perror("pthread_create");
                     continue;
                 }

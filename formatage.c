@@ -20,7 +20,7 @@ int* deformat_entete(char* message){
     uint16_t entete;
     memcpy(&entete, message, sizeof(uint16_t));
     entete = ntohs(entete);
-    int* tab = malloc(3);
+    int* tab = malloc(3*sizeof(int));
     //on recupere les 13 premiers bits du message
     uint16_t code_req = (entete<<3);
     tab[0]=(code_req>>3);
@@ -30,6 +30,8 @@ int* deformat_entete(char* message){
     //on recup le dernier bit
     uint16_t eq = (entete>>15);
     tab[2]=eq;
+
+    fprintf(stderr, "%d %d %d\n", tab[0], tab[1], tab[2]);
 
     return tab;
 }
