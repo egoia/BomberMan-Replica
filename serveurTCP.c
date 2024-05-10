@@ -490,10 +490,11 @@ int main(int argc, char** argv) {
             nbj_solo+=1;
                 
             // Envoi des infromations au client 
+          
             char* a_envoyer =  format_adress_mdiff(9, id_joueur, 0, port_UDP_solo, port_mdiff_solo, adr_mdiff_solo);
             int t = strlen(a_envoyer);
             int sent = 0;
-            while (sent!=t) {
+            while (sent<t) {
                 int envoi = send(*socket_client, a_envoyer+sent, t-sent, 0);
                 if (envoi < 0) {
                     perror("Erreur send info au client");
@@ -501,6 +502,7 @@ int main(int argc, char** argv) {
                 }
                 sent+=envoi;
             }
+             fprintf(stderr,"aapres envoyer\n");
         }
         else if(codereq==2){
             if(nbj_ekip == 4) {
@@ -544,6 +546,7 @@ int main(int argc, char** argv) {
         memset(buf, 0, 2);
         int rec2 = 0;
         while(rec2<2){
+            printf("re\n");
             int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
             if (rcv < 0) {
                 perror("erreur recv");

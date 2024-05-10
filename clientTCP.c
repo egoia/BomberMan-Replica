@@ -45,11 +45,13 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq) {
       envoi+=env;
     }
     free(buf);
-
+    printf("dasn tcp\n");
     char buf2[22];
     int recu = 0;
     while(recu < 22) {
-      int rcv = recv(*sock, buf2+recu, sizeof(buf2)-recu, 0);
+      printf("dans le buf\n ");
+      int rcv = recv(*sock, buf2+recu,22-recu, 0);
+      printf("dans le buf %s",buf2);
       if (rcv < 0) {
           perror("erreur recv");
           close(*sock);
@@ -58,6 +60,7 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq) {
       }
       recu+=rcv;
     }
+    printf("dasn tcp\n");
     struct adresse_mdiff res = deformat_adress_mdiff(buf2);
 
     return res;

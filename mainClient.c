@@ -44,12 +44,13 @@ int main(int argc, char* argv[])
     player->id=entete[1];
     player->eq=entete[2];
     
-    connexion_udp(portUDP,addresse,b,player);
-    connexion_multicast(portMdiff,addresse,b,player);
+    /*connexion_udp(portUDP,addresse,b,player);
+    connexion_multicast(portMdiff,addresse,b,player);*/
     
 
-
+    printf("ici\n");
     init_View();
+    printf("là\n");
     
     while (true) {
         refresh_game_affichage(b, l);
