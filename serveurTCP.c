@@ -61,17 +61,14 @@ case_t* changements(board* old, board* new, int* nb){
         }
     }
     fprintf(stderr, "apres2\n");
-    case_t* cases = malloc(cpt*sizeof(case_t));
-
-    memcpy(cases, first_tab, cpt*sizeof(case_t));
     fprintf(stderr,"ici\n");
-    *nb = cpt;
-    free(first_tab);
+    *nb = taille;
     fprintf(stderr, "fin changements");
-    return cases;
+    return first_tab;
 }
 
 void* game_solo(void* args){
+    fprintf(stderr, "debug 1\n");
 
     struct game_args* mes_args = (struct game_args*)(args);
 
@@ -80,11 +77,11 @@ void* game_solo(void* args){
     
     struct board* delay_board = malloc(sizeof(board));
     memcpy(delay_board, plateau, sizeof(board));
-
+    fprintf(stderr, "debug 2\n");
     //actions des joueurs
     //le dernier mouvement demandé par le joueur id est stocké à actions[id*2] et sa derniere demande de bombe à actions[id*2+1]
     struct action* actions = malloc(sizeof(action)*8);
-
+    fprintf(stderr, "debug 3\n");
     clock_t current_time;
     clock_t time_at_freq=clock();
     clock_t time_at_sec=clock()-CLOCKS_PER_SEC; // soustraction pour que la boucle envoie le plateau entier dès la première itération
@@ -101,7 +98,6 @@ void* game_solo(void* args){
             pthread_mutex_unlock(mes_args->mutex);
             break;
         }
-
         current_time=clock();
         int freq_time_diff = (int)(current_time - time_at_freq) / CLOCKS_PER_SEC *1000;
         int sec_time_diff = (int)(current_time - time_at_sec) / CLOCKS_PER_SEC *1000;
@@ -109,17 +105,17 @@ void* game_solo(void* args){
         
             //enlever zone de danger
             update_dangerzone(delay_board);
-
+            fprintf(stderr, "debug 5\n");
             //update les bombes
             for(int i=0; i<4; i++){
                 update_bomb_player((joueurs+i), delay_board, freq_time_diff);
             }
-
+fprintf(stderr, "debug 6\n");
             //est ce que des gens sont morts
             for(int i=0; i<4; i++){
                 playerDead((joueurs+i), delay_board);
             }
-
+            fprintf(stderr, "debug 7\n");
             //traiter les derniere demandes des joueurs
             for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
@@ -130,10 +126,14 @@ void* game_solo(void* args){
             }
 
             //send partial board
-            int nb = -1;
-            printf("avant changement \n");
-            case_t* changes = changements(plateau,delay_board,&nb);
-            char* message = format_partialgrid(12,0,0,num,nb,changes);
+            int* nb = malloc(sizeof(int));
+            *nb = -1;
+            fprintf(stderr,"avant changement \n");
+            case_t* changes = changements(plateau,delay_board,nb);
+            fprintf(stderr,"avant changement 2\n");
+            char* message = format_partialgrid(12,0,0,num,*nb,changes);
+            free(nb);
+            fprintf(stderr, "avant changement 3\n");
             num = (num + 1)%65536;
             int env=0;
             while(env<strlen(message)){
@@ -145,9 +145,12 @@ void* game_solo(void* args){
                 env+=envoye;
             }
             free(changes);
+            free(message)
 
             //plateau = delayboard
+            printf("avant changement 4\n");
             memcpy(plateau, delay_board, sizeof(board));
+            printf("avant changement 5\n");
 
             time_at_freq= clock();
         }
@@ -204,9 +207,10 @@ void* game_solo(void* args){
     }
     //free
     free(actions);
+    free(mes_args);
     free_board(plateau);
     free_board(delay_board);
-    free(mes_args);    
+    free(joueurs); 
 
     return NULL;
 }
@@ -228,7 +232,7 @@ void *communication_tcp(void *args) {
             break;
         }
         pthread_mutex_unlock(mutex);
-        char buf[3];
+        char* buf = malloc(3);
         int recu = 0;
         while(recu!=3) {
             pthread_mutex_lock(mutex_tchat);
@@ -253,8 +257,9 @@ void *communication_tcp(void *args) {
 
 
         int* msg_deformate = deformat_entete_tchat(buf);
+        free(buf);
         int len = msg_deformate[3];
-        char buf2[len];
+        char* buf2 = malloc(len);
         recu = 0;
         while(recu!=len) {
             pthread_mutex_lock(mutex_tchat);
@@ -268,6 +273,7 @@ void *communication_tcp(void *args) {
         }
 
         char* message = format_tchat(msg_deformate[0], msg_deformate[1], msg_deformate[2], len, buf2);
+        free(buf2);
         for(size_t i = 0; i<4; ++i) {
             if (i!=id) {
                 int env = 0;
@@ -284,7 +290,6 @@ void *communication_tcp(void *args) {
             }
         }               
         
-
         free(message);
         free(msg_deformate);
     }
@@ -306,7 +311,6 @@ void *communication_tcp(void *args) {
     pthread_mutex_unlock(mutex_tchat);
 
     free(partie);
-    free(partie_en_cours);
 
     pthread_mutex_lock(mutex_tchat);
     *(nb_fini)+=1;
@@ -315,11 +319,13 @@ void *communication_tcp(void *args) {
         free(mutex);
         pthread_mutex_destroy(mutex_tchat);
         free(mutex_tchat);
-        free(nb_fini);
+        free(nb_fini);    
+        free(partie_en_cours);
     }
     pthread_mutex_unlock(mutex_tchat);
 
     free(mes_args);
+    
 
     return NULL;
 }
@@ -563,12 +569,12 @@ int main(int argc, char** argv) {
         }
 
         // Réception confirmation du joueur
-        memset(buf, 0, 2);
+        char* buf_confirm = malloc(2);
         int rec2 = 0;
 
         while(rec2<2){
             
-            int rcv = recv(*socket_client, buf+rec2, sizeof(buf)-rec2, 0);
+            int rcv = recv(*socket_client, buf_confirm+rec2, sizeof(buf_confirm)-rec2, 0);
             if (rcv < 0) {
                 perror("erreur recv confirmation");
                 close(*socket_client);
@@ -578,8 +584,9 @@ int main(int argc, char** argv) {
             rec2+=rcv;
         }
                 
-        int* entete2 = deformat_entete(buf);
+        int* entete2 = deformat_entete(buf_confirm);
         codereq = entete2[0]; 
+        free(buf_confirm);
         free(entete2);
 
         if(codereq==3) {
@@ -617,6 +624,7 @@ int main(int argc, char** argv) {
                     }
                 }
                 pthread_t thread;
+
                 struct game_args *partie_args = malloc(sizeof(struct game_args));
                 partie_args->socket_udp = sock_udp_solo;
                 partie_args->socket_mdiff = sock_mdiff_solo;

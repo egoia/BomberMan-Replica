@@ -3,7 +3,7 @@ CLIENT_TARGET = client
 
 CC = gcc
 
-CFLAGS = -Wall
+CFLAGS = -Wall -g 
 
 NCURSE=-lncurses
 CLIENT_SRCS =  formatage.c gameView.c gameUpdate.c board.c ClientUDP.c mainClient.c clientTCP.c
