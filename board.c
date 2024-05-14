@@ -6,12 +6,13 @@
 #include <string.h>
 #include <time.h>
 #include "board.h"
-
+#define WIDTH 16
+#define HEIGHT 16
 struct joueur* setup_board(board* board) {
     int lines; int columns;
     getmaxyx(stdscr,lines,columns);
-    board->h = lines - 2 - 1; // 2 rows reserved for border, 1 row for chat
-    board->w = columns - 2; // 2 columns reserved for border
+    board->h = HEIGHT; // 2 rows reserved for border, 1 row for chat
+    board->w =  WIDTH; // 2 columns reserved for border
     board->grid = calloc((board->w)*(board->h),sizeof(char));
     srand(time(NULL)); // Initialise le générateur de nombres aléatoires
     for(int i =0;i<board->w;i++){

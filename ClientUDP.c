@@ -25,7 +25,7 @@ void *send_data(void *arg) {
         int a = control();
 
         int action = action_Player(a, data->b, data->j);
-        printf("a=%d action=%d\n",a,action);
+        //printf("a=%d action=%d\n",a,action);
         usleep(30*1000);
         if (action == -1) continue;
         char *buf = message_action(data->mode_jeu, data->nb_requete, data->j, action);

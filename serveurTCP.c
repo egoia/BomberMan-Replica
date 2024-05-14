@@ -37,40 +37,45 @@ struct game_args{
     pthread_mutex_t* mutex;
 }game_args;
 
-case_t* changements(board old, board new, int* nb){
-    int w = old.w;
-    int h = old.h;
-    struct case_t* first_tab = malloc(w*h*sizeof(case_t));
-    printf("après changement \n");
+case_t* changements(board* old, board* new, int* nb){
+    size_t taille = 0;
+    for(int x = 0; x<old->w; x++){
+        for(int y = 0; y<old->h; y++){
+            if(get_grid(old,x,y)!=get_grid(new,x,y)){
+                taille++;
+            }
+        }
+    }
+    fprintf(stderr,"%ld\n",taille*sizeof(case_t));
+    struct case_t* first_tab = malloc(taille*sizeof(case_t));
+    fprintf(stderr,"après changement \n");
     int cpt = 0;
-    for(int x = 0; x<w; x++){
-        for(int y = 0; y<h; y++){
-            if(get_grid(&old,x,y)!=get_grid(&new,x,y)){
+    for(int x = 0; x<old->w; x++){
+        for(int y = 0; y<old->h; y++){
+            if(get_grid(old,x,y)!=get_grid(new,x,y)){
                 (*(first_tab+cpt)).position.x=x;
                 (*(first_tab+cpt)).position.y=y;
-                (*(first_tab+cpt)).valeur=get_grid(&new,x,y);
+                (*(first_tab+cpt)).valeur=get_grid(new,x,y);
                 cpt++;
             }
         }
     }
-    case_t* cases = malloc(cpt*sizeof(case_t));
-    memcpy(cases, first_tab, cpt*sizeof(case_t));
+    fprintf(stderr,"ici\n");
     *nb = cpt;
-    free(first_tab);
-    return cases;
+    return first_tab;
 }
 
 void* game_solo(void* args){
 
-    struct game_args* mes_args = (struct game_args*)(args);
+    struct game_args mes_args = *((struct game_args*)(args));
 
 
     struct board* plateau = malloc(sizeof(board));
 
     struct joueur* joueurs = setup_board(plateau);
     
-    struct board* delay_board = malloc(sizeof(_));
-    memcpy(&delay_board, plateau, sizeof(board));
+    struct board* delay_board = malloc(sizeof(board));
+    memcpy(delay_board, plateau, sizeof(board));
 
     //actions des joueurs
     //le dernier mouvement demandé par le joueur id est stocké à actions[id*2] et sa derniere demande de bombe à actions[id*2+1]
@@ -87,9 +92,9 @@ void* game_solo(void* args){
             if((*(joueurs+i)).status==-1) nb_morts++;
         }
         if(nb_morts>=3){//MUTEX
-            pthread_mutex_lock(mes_args->mutex);
-            *(mes_args->inGame)=false;
-            pthread_mutex_unlock(mes_args->mutex);
+            pthread_mutex_lock(mes_args.mutex);
+            *(mes_args.inGame)=false;
+            pthread_mutex_unlock(mes_args.mutex);
             break;
         }
 
@@ -99,23 +104,23 @@ void* game_solo(void* args){
         if(freq_time_diff>=FREQ){
         
             //enlever zone de danger
-            update_dangerzone(&delay_board);
+            update_dangerzone(delay_board);
 
             //update les bombes
             for(int i=0; i<4; i++){
-                update_bomb_player((joueurs+i), &delay_board, freq_time_diff);
+                update_bomb_player((joueurs+i), delay_board, freq_time_diff);
             }
 
             //est ce que des gens sont morts
             for(int i=0; i<4; i++){
-                playerDead((joueurs+i), &delay_board);
+                playerDead((joueurs+i), delay_board);
             }
 
             //traiter les derniere demandes des joueurs
             for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
                     if((*(joueurs+i)).status!=-1){
-                        perform_action(&delay_board, (joueurs+i), *(actions+i+j));
+                        perform_action(delay_board, (joueurs+i), *(actions+i+j));
                     }
                 }
             }
@@ -123,12 +128,12 @@ void* game_solo(void* args){
             //send partial board
             int nb = -1;
             printf("avant changement \n");
-            case_t* changes = changements(*plateau,delay_board,&nb);
+            case_t* changes = changements(plateau,delay_board,&nb);
             char* message = format_partialgrid(12,0,0,num,nb,changes);
             num = (num + 1)%65536;
             int env=0;
             while(env<strlen(message)){
-                int envoye = sendto(mes_args->socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof(&(mes_args->addr_mdiff)));
+                int envoye = sendto(mes_args.socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args.addr_mdiff), sizeof(&(mes_args.addr_mdiff)));
                 if (envoye < 0) {
                     perror("erreur send partial grid");
                     continue;
@@ -150,7 +155,7 @@ void* game_solo(void* args){
             int env=0;
             while(env<strlen(message)){
                 printf("envoie bien\n");
-                int envoye = sendto(mes_args->socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof(&(mes_args->addr_mdiff)));
+                int envoye = sendto(mes_args.socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args.addr_mdiff), sizeof(&(mes_args.addr_mdiff)));
                 if (envoye < 0) {
                     perror("erreur send partial grid");
                     continue;
@@ -196,7 +201,7 @@ void* game_solo(void* args){
     //free
     free(actions);
     free_board(plateau);
-    free(mes_args);    
+    //free(mes_args);    
 
     return NULL;
 }
