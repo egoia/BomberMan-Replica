@@ -30,7 +30,7 @@ int main(int argc, char* argv[])
     char* addresse=addr.adresse;
     int* entete=addr.entete;
 
-   
+
     board* b = malloc(sizeof(board));;
     line* l = malloc(sizeof(line));
 
@@ -60,7 +60,9 @@ int main(int argc, char* argv[])
       envoi+=env;
     }
     free(buf);
+
     connexion_multicast(portMdiff,addresse,b,player);
+
     while (true)
     {
       /* code */

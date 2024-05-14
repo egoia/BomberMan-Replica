@@ -5,9 +5,14 @@
 
 char* format_entete(uint16_t code_req, uint16_t id, uint16_t eq){
     uint16_t entete = 0;
-    entete|=code_req; //0110 0011 1110 1010    1110 1010 0000 0000  |  0000 0000 0110 0011  = 1110 1010 0110 0011
-    entete|=(id<<13); // 0000 0000 0000 0011 ->  0110 0000 0000 0000
-    entete|=(eq<<15); // 0000 0000 0000 0001 -> 0000 0001 0000 0000 ->>>> 1000 0000 0000 0000 
+    /*entete|=code_req; 
+    entete|=(id<<13); 
+    entete|=(eq<<15); */
+// 0001111111111111
+    entete|=(code_req<<3); // 1111 1111 1111 1000
+    // 0000 0000 0000 0011
+    entete|=(id<<1); // 0000 0000 0000 0110
+    entete|=(eq); // 0000 0000 0000 0001
 
     entete = htons(entete);
     char* message = malloc(2);
@@ -21,6 +26,7 @@ int* deformat_entete(char* message){
     memcpy(&entete, message, sizeof(uint16_t));
     entete = ntohs(entete);
     int* tab = malloc(3*sizeof(int));
+    /*
     //on recupere les 13 premiers bits du message
     uint16_t code_req = (entete<<3);
     tab[0]=(code_req>>3);
@@ -30,6 +36,16 @@ int* deformat_entete(char* message){
     //on recup le dernier bit
     uint16_t eq = (entete>>15);
     tab[2]=eq;
+    */
+    //codereq
+    tab[0]=(entete>>3);
+    //on recupere les bits 13 à 14
+    uint16_t id = (entete>>1);
+    tab[1] = id & 0x3;
+    //on recup le dernier bit
+
+    uint16_t eq = (entete<<15);
+    tab[2]=eq>>15;
 
     fprintf(stderr, "%d %d %d\n", tab[0], tab[1], tab[2]);
 
@@ -51,8 +67,8 @@ char* format_action(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, u
     free(entete);
 
     uint16_t suite = 0;
-    suite |= num;
-    suite |= (action<<13);
+    suite |= (num<<3);
+    suite |= (action);
     suite = htons(suite);
 
     memcpy(mess+2, &suite, sizeof(uint16_t));
@@ -67,10 +83,10 @@ int* deformat_action(char* message){
     memcpy(&action, message+2,sizeof(uint16_t));
     action = ntohs(action);
 
-    uint16_t num = (action<<3);
-    tab[3] = (num>>3);
-    uint16_t act = (action>>13);
-    tab[4] = act;
+    uint16_t num = (action>>3);
+    tab[3] = (num);
+    uint16_t act = (action<<13);
+    tab[4] = (act>>13);
 
     return tab;
 }
@@ -107,7 +123,6 @@ char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t 
     memcpy(mess, entete, sizeof(uint16_t));
     free(entete);
     
-    
     portUDP = htons(portUDP);
     memcpy(mess+2, &portUDP,sizeof(uint16_t));
 
@@ -116,7 +131,7 @@ char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t 
 
 
     memcpy(mess+6, adresse, strlen(adresse));
-    
+
     return mess;
 }
 
@@ -262,10 +277,10 @@ int deformat_partialgrid(char* mess, board* plateau){
 /*
 int main(){
     char* hihi = "fd27::1";
-    char* lala=format_entete(13,3,0);
+    char* lala=format_action(13,3,0,11,2);
     for(int i=0;i<3;i++){
         printf("%02X\n",(unsigned char)lala[i]);
     }
-    int* entete=deformat_entete(lala);
-    printf("%d %d %d ",entete[0], entete[1], entete[2]);
+    int* entete=deformat_action(lala);
+    printf("%d %d %d %d %d",entete[0], entete[1], entete[2],entete[3],entete[4]);
 }*/

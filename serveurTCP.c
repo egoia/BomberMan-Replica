@@ -38,9 +38,13 @@ struct game_args{
 }game_args;
 
 case_t* changements(board old, board new, int* nb){
+    fprintf(stderr, "avant\n");
     int w = old.w;
     int h = old.h;
-    case_t* first_tab = malloc(w*h*sizeof(case_t));
+    fprintf(stderr, "w : %d, h : %d, size : %ld\n", w,h, sizeof(case_t));
+    int taille = w*h;
+    case_t* first_tab = malloc(sizeof(case_t )*taille);
+    fprintf(stderr, "apres\n");
     int cpt = 0;
     for(int x = 0; x<w; x++){
         for(int y = 0; y<h; y++){
@@ -52,10 +56,13 @@ case_t* changements(board old, board new, int* nb){
             }
         }
     }
+    fprintf(stderr, "apres2\n");
     case_t* cases = malloc(cpt*sizeof(case_t));
+
     memcpy(cases, first_tab, cpt*sizeof(case_t));
     *nb = cpt;
     free(first_tab);
+    fprintf(stderr, "fin changements");
     return cases;
 }
 
@@ -63,9 +70,7 @@ void* game_solo(void* args){
 
     struct game_args* mes_args = (struct game_args*)(args);
 
-
     struct board* plateau = malloc(sizeof(board));
-
     struct joueur* joueurs = setup_board(plateau);
     
     struct board delay_board;
@@ -164,10 +169,11 @@ void* game_solo(void* args){
         while(recu!=4) {
             int rcv = recvfrom(mes_args->socket_mdiff, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
             if (rcv < 0) {
-                perror("erreur recv");
-                continue;
-            }
-            else if(rcv==0){//au cas ou ya pas de demandes d'action
+                if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                    // il n'y a rien a lire
+                    break;
+                }
+                perror("erreur recv demandes d'action");
                 break;
             }
             recu+=rcv;
@@ -222,8 +228,12 @@ void *communication_tcp(void *args) {
             int rcv = recv(sock, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
-                perror("erreur recv");
-                continue;
+                if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                    // il n'y a rien a lire
+                    break;
+                }
+                perror("erreur recv tchat entete");
+                break;
             }
             else if(rcv==0){//au cas ou ya pas de message
                 break;
@@ -244,7 +254,7 @@ void *communication_tcp(void *args) {
             int rcv = recv(sock, buf2+recu, sizeof(buf2)-recu, 0);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
-                perror("erreur recv");
+                perror("erreur recv tchat ");
                 continue;
             }
             recu+=rcv;
@@ -363,6 +373,7 @@ char* new_adress_mdiff(int i){
 }
 
 int main(int argc, char** argv) {
+   // initscr();
     if(argc<2){
         fprintf(stderr,"Format incorrect\n");
         exit(1);
@@ -450,7 +461,6 @@ int main(int argc, char** argv) {
             free(socket_client);
             continue;
         }
-        else{printf("oue\n");}
         
         char* buf = malloc(2); // 16 bits 2 octets
         memset(buf, 0, 2);
@@ -458,7 +468,7 @@ int main(int argc, char** argv) {
         while(rec<2){
             int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
             if (rcv < 0) {
-                perror("erreur recv");
+                perror("erreur recv integration partie");
                 close(*socket_client);
                 free(socket_client);
                 continue;
@@ -475,7 +485,6 @@ int main(int argc, char** argv) {
         int id_equipe = 0;
         if(codereq==1){ 
             if(nbj_solo == 4 ) {
-                printf("ici\n");
                 port = (port!=65535) ? port+1 : 49152;
                 sock_udp_solo = new_udp(port);
                 port_UDP_solo = port;
@@ -554,14 +563,14 @@ int main(int argc, char** argv) {
             
             int rcv = recv(*socket_client, buf+rec2, sizeof(buf)-rec2, 0);
             if (rcv < 0) {
-                perror("erreur recv");
+                perror("erreur recv confirmation");
                 close(*socket_client);
                 free(socket_client);
                 continue;
             }
             rec2+=rcv;
         }
-
+                
         int* entete2 = deformat_entete(buf);
         codereq = entete2[0]; 
         free(entete2);
@@ -630,12 +639,7 @@ int main(int argc, char** argv) {
                 }
             }
         }
-        printf("lafinb\n");
-
     }
-
     close(socket_serveur);
-    
-
     return 0;
 }
