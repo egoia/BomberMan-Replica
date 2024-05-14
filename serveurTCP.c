@@ -40,7 +40,8 @@ struct game_args{
 case_t* changements(board old, board new, int* nb){
     int w = old.w;
     int h = old.h;
-    case_t* first_tab = malloc(w*h*sizeof(case_t));
+    struct case_t* first_tab = malloc(w*h*sizeof(case_t));
+    printf("après changement \n");
     int cpt = 0;
     for(int x = 0; x<w; x++){
         for(int y = 0; y<h; y++){
@@ -68,7 +69,7 @@ void* game_solo(void* args){
 
     struct joueur* joueurs = setup_board(plateau);
     
-    struct board delay_board;
+    struct board* delay_board = malloc(sizeof(_));
     memcpy(&delay_board, plateau, sizeof(board));
 
     //actions des joueurs
@@ -95,8 +96,8 @@ void* game_solo(void* args){
         current_time=clock();
         int freq_time_diff = (int)(current_time - time_at_freq) / CLOCKS_PER_SEC *1000;
         int sec_time_diff = (int)(current_time - time_at_sec) / CLOCKS_PER_SEC *1000;
-
         if(freq_time_diff>=FREQ){
+        
             //enlever zone de danger
             update_dangerzone(&delay_board);
 
@@ -121,6 +122,7 @@ void* game_solo(void* args){
 
             //send partial board
             int nb = -1;
+            printf("avant changement \n");
             case_t* changes = changements(*plateau,delay_board,&nb);
             char* message = format_partialgrid(12,0,0,num,nb,changes);
             num = (num + 1)%65536;
@@ -147,6 +149,7 @@ void* game_solo(void* args){
             num = (num + 1)%65536;
             int env=0;
             while(env<strlen(message)){
+                printf("envoie bien\n");
                 int envoye = sendto(mes_args->socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof(&(mes_args->addr_mdiff)));
                 if (envoye < 0) {
                     perror("erreur send partial grid");
@@ -159,7 +162,7 @@ void* game_solo(void* args){
         }
 
         //recevoir les demandes des joueurs
-        char buf[4];
+        /*char buf[4];
         int recu = 0;
         while(recu!=4) {
             int rcv = recvfrom(mes_args->socket_mdiff, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
@@ -188,7 +191,7 @@ void* game_solo(void* args){
             act.num=mess[3];
             *(actions+mess[1]*2)=act;
         }
-        free(mess);
+        free(mess);*/
     }
     //free
     free(actions);
@@ -222,7 +225,7 @@ void *communication_tcp(void *args) {
             int rcv = recv(sock, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
-                perror("erreur recv");
+                //perror("erreur recv2");
                 continue;
             }
             else if(rcv==0){//au cas ou ya pas de message
@@ -244,7 +247,7 @@ void *communication_tcp(void *args) {
             int rcv = recv(sock, buf2+recu, sizeof(buf2)-recu, 0);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
-                perror("erreur recv");
+                perror("erreur recv3");
                 continue;
             }
             recu+=rcv;
@@ -442,7 +445,7 @@ int main(int argc, char** argv) {
     while(1) {
         
         int* socket_client = malloc(sizeof(int));
-        
+        printf("ici\n");
         *(socket_client) = accept(socket_serveur, NULL, NULL);
 
         if (*(socket_client) == -1) {
@@ -458,7 +461,7 @@ int main(int argc, char** argv) {
         while(rec<2){
             int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
             if (rcv < 0) {
-                perror("erreur recv");
+                perror("erreur recv4");
                 close(*socket_client);
                 free(socket_client);
                 continue;
@@ -554,7 +557,7 @@ int main(int argc, char** argv) {
             
             int rcv = recv(*socket_client, buf+rec2, sizeof(buf)-rec2, 0);
             if (rcv < 0) {
-                perror("erreur recv");
+                perror("erreur recv1");
                 close(*socket_client);
                 free(socket_client);
                 continue;

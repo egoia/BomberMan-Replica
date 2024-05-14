@@ -36,7 +36,7 @@ void *send_data(void *arg);
 void *receive_data(void *arg);
 char* message_action(int mode, int nb_requete, joueur* j, int a);
 void update_game(char* buffer, board* b);
-int action_Player(ACTION a, board* b, joueur* j);
+int action_Player(int a, board* b, joueur* j);
 void connexion_udp(int port, char* addr, board* b, joueur* j);
-void connexion_multicast(int port, char* addr, board* b, joueur* j);
+struct sockaddr_in6 connexion_multicast(int port, char* addr, int* sock);
 #endif

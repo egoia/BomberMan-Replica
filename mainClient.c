@@ -41,13 +41,16 @@ int main(int argc, char* argv[])
     pos p ;
     p.x = 0; p.y = 0;
     player->posJ=p;
+    printf("pos : %d %d\n",player->posJ.x,player->posJ.y);
     player->id=entete[1];
     player->eq=entete[2];
-    
-    connexion_udp(portUDP,addresse,b,player);
-   // Envoi des données
+    init_View();
+    int* sockMult=malloc(sizeof(int));
+    struct sockaddr_in6 client_addr=connexion_multicast(portMdiff,addresse,sockMult);
+    // Envoi des données connexion reussi
     char* buf = format_entete(atoi(codereq)+2, player->id,player->eq);
     int envoi = 0;
+    
     while(envoi<2) {
       int env = send(*sock, buf+envoi, sizeof(buf)-envoi, 0);
       
@@ -60,25 +63,32 @@ int main(int argc, char* argv[])
       envoi+=env;
     }
     free(buf);
-    connexion_multicast(portMdiff,addresse,b,player);
-    while (true)
-    {
-      /* code */
-    }
+    //recevoir le premier message (initialisatioon de la grille)
+    //connexion udp pour l'envoie de message
+    connexion_udp(portUDP,addresse,b,player);
+    //init_View();
     
-    /*init_View();
-
-    
+    char buffer[BUF_SIZE];
+    socklen_t addr_len = sizeof(client_addr);
+    //mise ajour de la grille
     while (true) {
+        int len = recvfrom(*sock, buffer, BUF_SIZE, 0, (struct sockaddr*)&client_addr, &addr_len);
+        if (len < 0) {
+            perror("recvfrom failed");
+            break;
+        }
+        update_game(buffer, b);
+        
         refresh_game_affichage(b, l);
         usleep(30*1000);
     }
     free_board(b);
 
     curs_set(1); // Set the cursor to visible again
-    endwin(); */
+    endwin(); 
   
     free(player); free(l); free(b);
 
     return 0;
 }
+

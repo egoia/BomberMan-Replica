@@ -19,14 +19,17 @@ void *send_data(void *arg) {
     int sock = data->sock_send;
     struct sockaddr_in6 server_addr = data->server_addr;
     char buffer[BUF_SIZE];
-
+    printf("test %d \n",data->j->posJ.x);
     while (1) {
-        
-        ACTION a = control();
-        int action = action_Player(a, data->b, data->j);
-        if (action == -1) continue;
 
+        int a = control();
+
+        int action = action_Player(a, data->b, data->j);
+        printf("a=%d action=%d\n",a,action);
+        usleep(30*1000);
+        if (action == -1) continue;
         char *buf = message_action(data->mode_jeu, data->nb_requete, data->j, action);
+     
         if (buf == NULL) {
             fprintf(stderr, "Action message failed\n");
             break;
@@ -59,6 +62,7 @@ void *receive_data(void *arg) {
             break;
         }
         update_game(buffer, data->b);
+        
     }
     return NULL;
 }
@@ -67,23 +71,30 @@ char* message_action(int mode,int nb_requete,joueur* j,int a){
      
 }
 void update_game(char* buffer,board* b){
-    deformat_fullgrid(buffer,b);
+    int* tab = malloc(5*sizeof(int));
+    memcpy(tab, deformat_entete(buffer), 3*sizeof(int));
+    if(tab[0]==11){
+
+        deformat_fullgrid(buffer,b);
+    }
+    else deformat_partialgrid(buffer,b);
 }
 
-int action_Player(ACTION a, board * b,joueur * j){
+int action_Player(int a, board * b,joueur * j){
     int val;
     int xd = 0;
     int yd = 0;
+   
     switch (a) {
-        case LEFT:    
+        case 3:    
             xd = -1; yd = 0;val=3; break;
-        case RIGHT:
+        case 1:
             xd = 1; yd = 0; val=1;break;
-        case UP:
+        case 0:
             xd = 0; yd = -1; val=0; break;
-        case DOWN:
+        case 2:
             xd = 0; yd = 1; val=2;break;
-        case DROP_BOMB :
+        case 4 :
         
         for (int i = 0; i < 2; i++) {
             if (j->listeBombe[i].status == 0) { // Bombe disponible pour être posée
@@ -92,19 +103,17 @@ int action_Player(ACTION a, board * b,joueur * j){
                 j->listeBombe[i].position.y = j->posJ.y;
                 j->listeBombe[i].time_left = 100; 
                 set_grid(b, j->posJ.x, j->posJ.y, 4); // Affiche la bombe sur la grille
-
-                break;
+                return 4;
             }
         }   
             return -1;
-        case QUIT:
+        case 5 : return 5;
+        case -1:
             return -2;
         default: return -1;
     }
-
     int newX = j->posJ.x + xd;
     int newY = j->posJ.y + yd;
-
     // On verifie si le joueur est dans les limites du terrain
     if (newX >= 0 && newX < b->w && newY >= 0 && newY < b->h) {
         int gridValue = get_grid(b, newX, newY);
@@ -120,7 +129,7 @@ int action_Player(ACTION a, board * b,joueur * j){
 }
 
 void connexion_udp(int port,char* addr,board* b,joueur* j){
-            
+    
      int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sockSend < 0) {
         perror("Socket creation failed");
@@ -148,22 +157,20 @@ void connexion_udp(int port,char* addr,board* b,joueur* j){
     dataS->nb_requete = 0;
 
     pthread_t send_thread;
-     printf("laa\n"); 
+    
     if (pthread_create(&send_thread, NULL, send_data, dataS) != 0) {
         perror("Thread creation failed");
         close(sockSend);
         free(dataS);
         exit(EXIT_FAILURE);
     }
-    printf("laa1\n");   
-    //pthread_join(send_thread, NULL);
-    printf("laa2\n");   
+    pthread_join(send_thread, NULL); 
     free(dataS);
 
 }
-void connexion_multicast(int port,char* addr,board * b,joueur* j){
-    int sockRecv = socket(AF_INET6, SOCK_DGRAM, 0);
-    if (sockRecv < 0) {
+struct sockaddr_in6 connexion_multicast(int port,char* addr,int * sock){
+    *sock = socket(AF_INET6, SOCK_DGRAM, 0);
+    if (*sock < 0) {
         perror("Socket creation failed");
         exit(EXIT_FAILURE);
     }
@@ -178,28 +185,10 @@ void connexion_multicast(int port,char* addr,board * b,joueur* j){
     struct ipv6_mreq group;
     inet_pton (AF_INET6, addr, &group.ipv6mr_multiaddr.s6_addr);
     group.ipv6mr_interface = if_nametoindex("eth0");
-    if(setsockopt(sockRecv, IPPROTO_IPV6, IPV6_JOIN_GROUP, &group, sizeof(group))<0){
+    if(setsockopt(*sock, IPPROTO_IPV6, IPV6_JOIN_GROUP, &group, sizeof(group))<0){
         perror("erreur abonnement groupe");
-        close(sockRecv);
+        close(*sock);
     }
-
-    dataRecv* dataR=malloc(sizeof(dataRecv));
-    if (dataR == NULL) {
-        perror("Malloc failed");
-        close(sockRecv);
-        exit(EXIT_FAILURE);
-    }
-    dataR->b=b;
-    dataR->j=j;
-    dataR->sock_recv=sockRecv;
-    dataR->server_addr=local_addr;
-
-    pthread_t recv;
-    if (pthread_create(&recv, NULL, receive_data, dataR) != 0) {
-        perror("Thread creation failed");
-        close(sockRecv);
-        free(dataR);
-        exit(EXIT_FAILURE);
-    }
+    return local_addr;
 
 }
