@@ -159,7 +159,7 @@ struct adresse_mdiff deformat_adress_mdiff(char* message){
 
 char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, board* plateau){
     char* mess = malloc(6 + (plateau->h * plateau->w));
-    memset(mess, 0, 22);
+    memset(mess, 0, 6 + (plateau->h * plateau->w) );
 
     char* entete = format_entete(code_req,id,eq);
     memcpy(mess, entete, sizeof(uint16_t));
@@ -186,7 +186,26 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
     return mess;
 }
 
-int deformat_fullgrid(char* mess, board* plateau){
+
+int* deformat_fullgrid_1(char* mess){
+    uint16_t num;
+    memcpy(&num, mess,sizeof(uint16_t));
+    num = ntohs(num);
+
+    uint8_t hauteur;
+    memcpy(&hauteur, mess+2,sizeof(uint8_t));
+       
+    uint8_t largeur;
+    memcpy(&largeur, mess+3,sizeof(uint8_t));
+
+    int * size=malloc(3*sizeof(int));
+    size[0]=num;
+    size[1]=hauteur;
+    size[2]=largeur;
+    return size;
+} 
+
+void deformat_fullgrid_2(char* mess, board* plateau){
     uint16_t num;
     memcpy(&num, mess,sizeof(uint16_t));
     num = ntohs(num);
@@ -207,26 +226,20 @@ int deformat_fullgrid(char* mess, board* plateau){
         }
     }
 
-    return num;
 }
 
 char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case_t* changements){
     char* mess = malloc(22);
     memset(mess, 0, 22);
     char* entete = format_entete(code_req,id,eq);
-        fprintf(stderr, "debug partial grid 1");
     memcpy(mess, entete, sizeof(uint16_t));
     free(entete);
-fprintf(stderr, "debug partial grid 2");
     num = htons(num);
     memcpy(mess+2, &num,sizeof(uint16_t));
-fprintf(stderr, "debug partial grid 3");
     memcpy(mess+4, &nb, sizeof(uint8_t));
-fprintf(stderr, "debug partial grid 4");
     int i=0;
     for(int j = 0; j<nb; j++){
         case_t c = *(changements+j);
-fprintf(stderr, "debug partial grid 5");
         uint8_t y = c.position.y; 
         memcpy(mess+5+i, &y, sizeof(uint8_t));
         i++;
@@ -239,40 +252,42 @@ fprintf(stderr, "debug partial grid 5");
         memcpy(mess+5+i, &v, sizeof(uint8_t));
         i++;
     }
-fprintf(stderr, "debug partial grid 6");
     return mess;
 }
 
-int deformat_partialgrid(char* mess, board* plateau){
+int* deformat_partialgrid_1(char* mess){
+    int * tab = malloc(2*sizeof(int));
     uint16_t num;
-    memcpy(&num, mess,sizeof(uint16_t));
-    num = ntohs(num);
-
+    memcpy(&num,mess,2);
     uint8_t nb;
-    memcpy(&nb, mess+2,sizeof(uint8_t));
+    memcpy(&nb,mess+2,1);
+    tab[0]=ntohs(num);
+    tab[1]=nb;
+    return tab;
+}
+void deformat_partialgrid_2(char* mess,board * board,int nb){
 
     int i=0;
     for(int j = 0; j<nb; j++){
 
         uint8_t y; 
-        memcpy( &y, mess+3+i, sizeof(uint8_t));
+        memcpy( &y, mess+i, sizeof(uint8_t));
         i++;
 
         uint8_t x; 
-        memcpy( &x, mess+3+i, sizeof(uint8_t));
+        memcpy( &x, mess+i, sizeof(uint8_t));
         i++;
 
         uint8_t v; 
-        memcpy( &v, mess+3+i, sizeof(uint8_t));
+        memcpy( &v, mess+i, sizeof(uint8_t));
         i++;
 
-        set_grid(plateau,x,y,v);
+        set_grid(board,x,y,v);
 
     }
 
-    return num;
-}
 
+}
 
 /*
 int main(){

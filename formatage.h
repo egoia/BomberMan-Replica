@@ -37,7 +37,9 @@ int* deformat_entete_tchat(char* message);
 char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t portUDP, uint16_t portmdiff, char* adresse);
 struct adresse_mdiff deformat_adress_mdiff(char* message);
 char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, board* plateau);
-int deformat_fullgrid(char* mess, board* plateau);
+int* deformat_fullgrid_1(char* mess);
+void deformat_fullgrid_2(char* mess, board* plateau);
 char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case_t* changements);
-int deformat_partialgrid(char* mess, board* plateau);
+int* deformat_partialgrid_1(char* mess);
+void deformat_partialgrid_2(char* mess,board * board,int nb);
 #endif

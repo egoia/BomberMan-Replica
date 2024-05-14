@@ -21,11 +21,11 @@ void *send_data(void *arg) {
     char buffer[BUF_SIZE];
     printf("test %d \n",data->j->posJ.x);
     while (1) {
-
+        fprintf(stderr,"al\n");
         int a = control();
 
         int action = action_Player(a, data->b, data->j);
-        //printf("a=%d action=%d\n",a,action);
+        printw("a=%d action=%d\n",a,action);
         usleep(30*1000);
         if (action == -1) continue;
         char *buf = message_action(data->mode_jeu, data->nb_requete, data->j, action);
@@ -71,13 +71,13 @@ char* message_action(int mode,int nb_requete,joueur* j,int a){
      
 }
 void update_game(char* buffer,board* b){
-    int* tab = malloc(5*sizeof(int));
+    /*int* tab = malloc(5*sizeof(int));
     memcpy(tab, deformat_entete(buffer), 3*sizeof(int));
     if(tab[0]==11){
 
         deformat_fullgrid(buffer,b);
     }
-    else deformat_partialgrid(buffer,b);
+    else deformat_partialgrid(buffer,b);*/
 }
 
 int action_Player(int a, board * b,joueur * j){
@@ -130,7 +130,7 @@ int action_Player(int a, board * b,joueur * j){
 
 void connexion_udp(int port,char* addr,board* b,joueur* j){
     
-     int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
+    int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sockSend < 0) {
         perror("Socket creation failed");
         exit(EXIT_FAILURE);
@@ -164,7 +164,7 @@ void connexion_udp(int port,char* addr,board* b,joueur* j){
         free(dataS);
         exit(EXIT_FAILURE);
     }
-    pthread_join(send_thread, NULL); 
+    
     free(dataS);
 
 }

@@ -46,9 +46,7 @@ case_t* changements(board* old, board* new, int* nb){
             }
         }
     }
-    fprintf(stderr,"%ld\n",taille*sizeof(case_t));
     struct case_t* first_tab = malloc(taille*sizeof(case_t));
-    fprintf(stderr,"après changement \n");
     int cpt = 0;
     for(int x = 0; x<old->w; x++){
         for(int y = 0; y<old->h; y++){
@@ -60,15 +58,11 @@ case_t* changements(board* old, board* new, int* nb){
             }
         }
     }
-    fprintf(stderr, "apres2\n");
-    fprintf(stderr,"ici\n");
     *nb = taille;
-    fprintf(stderr, "fin changements");
     return first_tab;
 }
 
 void* game_solo(void* args){
-    fprintf(stderr, "debug 1\n");
 
     struct game_args* mes_args = (struct game_args*)(args);
 
@@ -77,11 +71,9 @@ void* game_solo(void* args){
     
     struct board* delay_board = malloc(sizeof(board));
     memcpy(delay_board, plateau, sizeof(board));
-    fprintf(stderr, "debug 2\n");
     //actions des joueurs
     //le dernier mouvement demandé par le joueur id est stocké à actions[id*2] et sa derniere demande de bombe à actions[id*2+1]
     struct action* actions = malloc(sizeof(action)*8);
-    fprintf(stderr, "debug 3\n");
     clock_t current_time;
     clock_t time_at_freq=clock();
     clock_t time_at_sec=clock()-CLOCKS_PER_SEC; // soustraction pour que la boucle envoie le plateau entier dès la première itération
@@ -105,17 +97,14 @@ void* game_solo(void* args){
         
             //enlever zone de danger
             update_dangerzone(delay_board);
-            fprintf(stderr, "debug 5\n");
             //update les bombes
             for(int i=0; i<4; i++){
                 update_bomb_player((joueurs+i), delay_board, freq_time_diff);
             }
-fprintf(stderr, "debug 6\n");
             //est ce que des gens sont morts
             for(int i=0; i<4; i++){
                 playerDead((joueurs+i), delay_board);
             }
-            fprintf(stderr, "debug 7\n");
             //traiter les derniere demandes des joueurs
             for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
@@ -128,12 +117,9 @@ fprintf(stderr, "debug 6\n");
             //send partial board
             int* nb = malloc(sizeof(int));
             *nb = -1;
-            fprintf(stderr,"avant changement \n");
             case_t* changes = changements(plateau,delay_board,nb);
-            fprintf(stderr,"avant changement 2\n");
             char* message = format_partialgrid(12,0,0,num,*nb,changes);
             free(nb);
-            fprintf(stderr, "avant changement 3\n");
             num = (num + 1)%65536;
             int env=0;
             while(env<strlen(message)){
@@ -145,27 +131,32 @@ fprintf(stderr, "debug 6\n");
                 env+=envoye;
             }
             free(changes);
-            free(message)
+            free(message);
 
             //plateau = delayboard
-            printf("avant changement 4\n");
             memcpy(plateau, delay_board, sizeof(board));
-            printf("avant changement 5\n");
 
             time_at_freq= clock();
         }
 
         if(sec_time_diff>=1000){
             //send complete board
+            fprintf(stderr,"lozzrz\n");
             char* message = format_fullgrid(11,0,0,num,plateau);
             num = (num + 1)%65536;
-            int env=0;
-            while(env<strlen(message)){
-                int envoye = sendto(mes_args->socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof(&(mes_args->addr_mdiff)));
+            int env=0; 
+            char addr_str[INET6_ADDRSTRLEN];
+            inet_ntop(AF_INET6, &(mes_args->addr_mdiff.sin6_addr), addr_str, sizeof(addr_str));
+                printf("Adresse de destination: %s\n", addr_str);
+        printf("Port de destination: %d\n", ntohs(mes_args->addr_mdiff.sin6_port));
+            while(env<sizeof(message)){
+                //addresse et port pas bon
+                int envoye = sendto(mes_args->socket_mdiff, message+env, sizeof(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
                 if (envoye < 0) {
-                    perror("erreur send partial grid");
+                   // perror("erreur send partial grid");
                     continue;
                 }
+                printf("%d e,v",envoye);
                 env+=envoye;
             }
             free(message);
@@ -626,11 +617,13 @@ int main(int argc, char** argv) {
                 pthread_t thread;
 
                 struct game_args *partie_args = malloc(sizeof(struct game_args));
+                //problème ici mauvaise initialisation peutetre
                 partie_args->socket_udp = sock_udp_solo;
                 partie_args->socket_mdiff = sock_mdiff_solo;
                 partie_args->addr_mdiff = sock_adresse_mdiff_solo;
                 partie_args->inGame = is_solo_en_cours;
                 partie_args->mutex = mutex;
+
 
                 if(pthread_create(&thread, NULL, game_solo, (void *)partie_args)){
                     perror("pthread_create");
