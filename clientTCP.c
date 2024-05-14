@@ -5,7 +5,7 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
     struct addrinfo hints, *p, *r;
     int ret;    
     memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_INET6;
+    hints.ai_family = AF_INET6; // polyvalent avec AF_UNSPEC
     hints.ai_socktype = SOCK_STREAM;
      
     // Appel à getaddrinfo

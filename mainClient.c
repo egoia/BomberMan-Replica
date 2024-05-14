@@ -30,7 +30,7 @@ int main(int argc, char* argv[])
     char* addresse=addr.adresse;
     int* entete=addr.entete;
 
-   
+
     board* b = malloc(sizeof(board));;
     line* l = malloc(sizeof(line));
 
