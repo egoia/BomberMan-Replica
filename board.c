@@ -9,8 +9,8 @@
 #define WIDTH 16
 #define HEIGHT 16
 struct joueur* setup_board(board* board) {
-    int lines; int columns;
-    getmaxyx(stdscr,lines,columns);
+    /*int lines; int columns;
+    getmaxyx(stdscr,lines,columns);*/
     board->h = HEIGHT; // 2 rows reserved for border, 1 row for chat
     board->w =  WIDTH; // 2 columns reserved for border
     board->grid = calloc((board->w)*(board->h),sizeof(char));

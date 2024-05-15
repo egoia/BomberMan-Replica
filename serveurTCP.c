@@ -93,8 +93,9 @@ void* game_solo(void* args){
         current_time=clock();
         int freq_time_diff = (int)(current_time - time_at_freq) / CLOCKS_PER_SEC *1000;
         int sec_time_diff = (int)(current_time - time_at_sec) / CLOCKS_PER_SEC *1000;
+
         if(freq_time_diff>=FREQ){
-        
+            fprintf(stderr, "FREQ\n");
             //enlever zone de danger
             update_dangerzone(delay_board);
             //update les bombes
@@ -122,8 +123,8 @@ void* game_solo(void* args){
             free(nb);
             num = (num + 1)%65536;
             int env=0;
-            while(env<strlen(message)){
-                int envoye = sendto(mes_args->socket_mdiff, message+env, strlen(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof(&(mes_args->addr_mdiff)));
+            while(env<sizeof(message)){
+                int envoye = sendto(mes_args->socket_mdiff, message+env, sizeof(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
                 if (envoye < 0) {
                     perror("erreur send partial grid");
                     continue;
@@ -141,14 +142,10 @@ void* game_solo(void* args){
 
         if(sec_time_diff>=1000){
             //send complete board
-            fprintf(stderr,"lozzrz\n");
             char* message = format_fullgrid(11,0,0,num,plateau);
             num = (num + 1)%65536;
             int env=0; 
-            char addr_str[INET6_ADDRSTRLEN];
-            inet_ntop(AF_INET6, &(mes_args->addr_mdiff.sin6_addr), addr_str, sizeof(addr_str));
-                printf("Adresse de destination: %s\n", addr_str);
-        printf("Port de destination: %d\n", ntohs(mes_args->addr_mdiff.sin6_port));
+            printf("sizeof : %ld  strlen : %ld\n", sizeof(message), strlen(message));
             while(env<sizeof(message)){
                 //addresse et port pas bon
                 int envoye = sendto(mes_args->socket_mdiff, message+env, sizeof(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
@@ -156,7 +153,7 @@ void* game_solo(void* args){
                    // perror("erreur send partial grid");
                     continue;
                 }
-                printf("%d e,v",envoye);
+                printf("%d env\n",envoye);
                 env+=envoye;
             }
             free(message);
@@ -342,18 +339,18 @@ int new_udp(int port) {
     return sock_fd;
 }
 
-int new_mdiff(int port, char* address, struct sockaddr_in6 servaddr) {
+int new_mdiff(int port, char* address, struct sockaddr_in6* servaddr) {
     int sock_fd = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sock_fd < 0) {
         perror("création socket serveur udp échouée");
         exit(1);
     }
     
-    memset(&servaddr, 0, sizeof(servaddr));
-
-    servaddr.sin6_family = AF_INET6;
-    servaddr.sin6_port = htons(port);
-    inet_pton(AF_INET6, address, &servaddr.sin6_addr);
+    memset(servaddr, 0, sizeof(*servaddr));
+    fprintf(stderr,"adresse %s\n", address);
+    servaddr->sin6_family = AF_INET6;
+    servaddr->sin6_port = htons(port);
+    inet_pton(AF_INET6, address, &servaddr->sin6_addr);
 
     /*int ifindex = if_nametoindex("eth0");
     if(ifindex == 0) {
@@ -442,16 +439,16 @@ int main(int argc, char** argv) {
     // multidiff
     int cpt_mdiff = 0;
     char* adr_mdiff_solo = new_adress_mdiff(cpt_mdiff);
-
     int port_mdiff_solo = port;
     struct sockaddr_in6 sock_adresse_mdiff_solo; 
-    int sock_mdiff_solo = new_mdiff(port_mdiff_solo, adr_mdiff_solo, sock_adresse_mdiff_solo);
+    int sock_mdiff_solo = new_mdiff(port_mdiff_solo, adr_mdiff_solo, &sock_adresse_mdiff_solo);
     cpt_mdiff+=1;
     port+=1;
+
     char* adr_mdiff_equipe = new_adress_mdiff(cpt_mdiff);
     int port_mdiff_equipe = port;
     struct sockaddr_in6 sock_adresse_mdiff_equipe; 
-    int sock_mdiff_equipe = new_mdiff(port_mdiff_equipe, adr_mdiff_equipe, sock_adresse_mdiff_equipe);
+    int sock_mdiff_equipe = new_mdiff(port_mdiff_equipe, adr_mdiff_equipe, &sock_adresse_mdiff_equipe);
     cpt_mdiff+=1;
     
     while(1) {
@@ -497,7 +494,7 @@ int main(int argc, char** argv) {
                 nbj_solo = 0;
 
                 port = (port!=65535) ? port+1 : 49152;
-                sock_mdiff_solo = new_mdiff(port, adr_mdiff_solo, sock_adresse_mdiff_solo);
+                sock_mdiff_solo = new_mdiff(port, adr_mdiff_solo, &sock_adresse_mdiff_solo);
                 port_mdiff_solo = port;
                 cpt_mdiff+=1;
                 
@@ -532,7 +529,7 @@ int main(int argc, char** argv) {
 
                 port = (port!=65535) ? port+1 : 49152;
                 adr_mdiff_equipe = new_adress_mdiff(cpt_mdiff);
-                sock_mdiff_equipe = new_mdiff(port, adr_mdiff_equipe, sock_adresse_mdiff_equipe);
+                sock_mdiff_equipe = new_mdiff(port, adr_mdiff_equipe, &sock_adresse_mdiff_equipe);
                 port_mdiff_equipe = port;
                 cpt_mdiff+=1;
             }
@@ -543,7 +540,7 @@ int main(int argc, char** argv) {
 
              // Envoi des infromations au client 
             char* a_envoyer =  format_adress_mdiff(10, id_joueur, id_equipe, port_UDP_equipe, port_mdiff_equipe, adr_mdiff_equipe);
-            int t = strlen(a_envoyer);
+            int t = sizeof(a_envoyer);
             int sent = 0;
             while (sent!=t) {
                 int envoi = send(*socket_client, a_envoyer+sent, t-sent, 0);
@@ -618,12 +615,12 @@ int main(int argc, char** argv) {
 
                 struct game_args *partie_args = malloc(sizeof(struct game_args));
                 //problème ici mauvaise initialisation peutetre
+                
                 partie_args->socket_udp = sock_udp_solo;
                 partie_args->socket_mdiff = sock_mdiff_solo;
                 partie_args->addr_mdiff = sock_adresse_mdiff_solo;
                 partie_args->inGame = is_solo_en_cours;
                 partie_args->mutex = mutex;
-
 
                 if(pthread_create(&thread, NULL, game_solo, (void *)partie_args)){
                     perror("pthread_create");

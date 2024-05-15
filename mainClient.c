@@ -30,6 +30,8 @@ int main(int argc, char* argv[])
     char* addresse=addr.adresse;
     int* entete=addr.entete;
 
+    fprintf(stderr,"add mdiff: %s\n", addresse);
+
 
     board* b = malloc(sizeof(board));;
     line* l = malloc(sizeof(line));
@@ -71,6 +73,7 @@ int main(int argc, char* argv[])
     while(true){
       fprintf(stderr,"lo\n");
       while(recu<2){
+        fprintf(stderr,"lo2\n");
         int recv=recvfrom(*sockMult,bufEntete+recu,2-recu,0,NULL,NULL);
         if(recv<0){
           perror("recv");
@@ -78,6 +81,8 @@ int main(int argc, char* argv[])
         }
         recu+=recv;
       }
+      
+      
       recu=0;
       int * enteteGrid=deformat_entete(bufEntete);
       int codereqGrid=enteteGrid[0];

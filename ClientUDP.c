@@ -180,9 +180,14 @@ struct sockaddr_in6 connexion_multicast(int port,char* addr,int * sock){
     local_addr.sin6_family = AF_INET6;
     local_addr.sin6_addr = in6addr_any;
     local_addr.sin6_port = htons(port);
-
-
+    
+    int r = bind(*sock, (struct sockaddr *) &local_addr, sizeof(local_addr));
+    if (r < 0) {
+        perror("erreur bind mdiff");
+        exit(2);
+    }
     struct ipv6_mreq group;
+    memset(&group, 0, sizeof(group));
     inet_pton (AF_INET6, addr, &group.ipv6mr_multiaddr.s6_addr);
     group.ipv6mr_interface = if_nametoindex("eth0");
     if(setsockopt(*sock, IPPROTO_IPV6, IPV6_JOIN_GROUP, &group, sizeof(group))<0){

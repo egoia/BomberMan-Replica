@@ -92,6 +92,7 @@ int* deformat_action(char* message){
 }
 
 char* format_tchat(uint16_t code_req, uint16_t id, uint16_t eq, uint8_t len, char* data){
+    //data doit finir par \0
     char* mess = malloc(3+len);
     memset(mess, 0, 3+len);
 
@@ -159,6 +160,7 @@ struct adresse_mdiff deformat_adress_mdiff(char* message){
 
 char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, board* plateau){
     char* mess = malloc(6 + (plateau->h * plateau->w));
+    printf("size of mess malloc %ld\n", sizeof(mess));
     memset(mess, 0, 6 + (plateau->h * plateau->w) );
 
     char* entete = format_entete(code_req,id,eq);
@@ -182,6 +184,8 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
             i++;
         }
     }
+    printf("strle den mess malloc %ld\n", strlen(mess));
+    printf("i : %d , h*w : %d\n",i, hauteur*largeur);
 
     return mess;
 }
@@ -229,8 +233,8 @@ void deformat_fullgrid_2(char* mess, board* plateau){
 }
 
 char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case_t* changements){
-    char* mess = malloc(22);
-    memset(mess, 0, 22);
+    char* mess = malloc(5+3*nb);
+    memset(mess, 0, 5+3*nb);
     char* entete = format_entete(code_req,id,eq);
     memcpy(mess, entete, sizeof(uint16_t));
     free(entete);
