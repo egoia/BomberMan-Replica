@@ -81,7 +81,7 @@ int main(int argc, char* argv[])
         }
         recu+=recv;
       }
-      
+      fprintf(stderr, "DEBUG 1\n");
       
       recu=0;
       int * enteteGrid=deformat_entete(bufEntete);
@@ -100,6 +100,7 @@ int main(int argc, char* argv[])
       int * tab=deformat_partialgrid_1(bufPartialGrid);
       int nb=tab[2];
       char buff[3*nb];
+      fprintf(stderr, "DEBUG 2\n");
       while(recu<3*nb){
         int recv=recvfrom(*sockMult,buff+recu,(3*nb)-recu,0,NULL,NULL);
         if(recv<0){
@@ -116,6 +117,7 @@ int main(int argc, char* argv[])
     int num_requete;
     int count=0;
     char bufInfoGrille[4];
+    fprintf(stderr, "DEBUG 3\n");
     while(count<4){
       int recv=recvfrom(*sockMult,bufInfoGrille+recu,4-count,0,NULL,NULL);
         if(recv<0){
@@ -132,6 +134,7 @@ int main(int argc, char* argv[])
     setup_board(b);
     int taille=hauteur*largeur;
     char grille[taille];
+    fprintf(stderr, "DEBUG 4\n");
     while(count<taille){
       int recv=recvfrom(*sockMult,grille+recu,taille-count,0,NULL,NULL);
         if(recv<0){
@@ -151,6 +154,7 @@ int main(int argc, char* argv[])
     socklen_t addr_len = sizeof(client_addr);
     //mise ajour de la grille
     while (true) {
+      fprintf(stderr, "DEBUG 5\n");
 
         int len = recvfrom(*sock, buffer, BUF_SIZE, 0, (struct sockaddr*)&client_addr, &addr_len);
         

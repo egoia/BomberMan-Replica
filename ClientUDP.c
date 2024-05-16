@@ -175,6 +175,13 @@ struct sockaddr_in6 connexion_multicast(int port,char* addr,int * sock){
         exit(EXIT_FAILURE);
     }
 
+    int ok = 1;
+    if(setsockopt(*sock, SOL_SOCKET, SO_REUSEADDR, &ok, sizeof(ok)) < 0) {
+        perror("echec de SO_REUSEADDR");
+        close(*sock);
+        exit(1);
+    }
+
     struct sockaddr_in6 local_addr;
     memset(&local_addr, 0, sizeof(local_addr));
     local_addr.sin6_family = AF_INET6;
