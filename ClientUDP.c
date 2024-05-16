@@ -18,33 +18,37 @@ void *send_data(void *arg) {
     dataSend *data = (dataSend *)arg;
     int sock = data->sock_send;
     struct sockaddr_in6 server_addr = data->server_addr;
-    char buffer[BUF_SIZE];
-    printf("test %d \n",data->j->posJ.x);
+    
     while (1) {
+        pthread_mutex_lock(data->verrou);
+        if(!(*(data->partie_en_cours))){
+            break;
+        }
+        pthread_mutex_unlock(data->verrou);
         fprintf(stderr,"al\n");
         int a = control();
+        if (a == -1) continue;
+        joueur* j = data->j;
+        int codereq = (data->is_equipe) ? 6 : 5;
+        char* message = format_action(codereq, j->id, j->eq, data->nb_requete, a);
 
-        int action = action_Player(a, data->b, data->j);
-        printw("a=%d action=%d\n",a,action);
-        usleep(30*1000);
-        if (action == -1) continue;
-        char *buf = message_action(data->mode_jeu, data->nb_requete, data->j, action);
-     
-        if (buf == NULL) {
-            fprintf(stderr, "Action message failed\n");
-            break;
+        int i = 0;
+        while(i<4) {
+            int sent = sendto(sock, message+i, strlen(message)-i, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
+            if (sent < 0) {
+                perror("sendto failed");
+                break;
+            }  
+            i+=sent;     
         }
-        if (sendto(sock, buf, strlen(buf), 0, (struct sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
-            perror("sendto failed");
-            free(buf);
-            break;
-        }
-        free(buf);
-        memset(buffer, 0, BUF_SIZE);
-        data->nb_requete++;
-        //break;
+
+        data->nb_requete = (data->nb_requete + 1) % 65536;
+        free(message);
     }
+    free(data->partie_en_cours);
+    free(data->j);
     close(sock);
+    free(data);
     return NULL;
 }
 
@@ -52,11 +56,11 @@ void *receive_data(void *arg) {
     dataRecv *data = (dataRecv *)arg;
     int sock = data->sock_recv;
     struct sockaddr_in6 client_addr = data->server_addr;
-    char buffer[BUF_SIZE];
+    char buffer[1024];
     socklen_t addr_len = sizeof(client_addr);
 
     while (1) {
-        int len = recvfrom(sock, buffer, BUF_SIZE, 0, (struct sockaddr*)&client_addr, &addr_len);
+        int len = recvfrom(sock, buffer, 1024, 0, (struct sockaddr*)&client_addr, &addr_len);
         if (len < 0) {
             perror("recvfrom failed");
             break;
@@ -128,7 +132,7 @@ int action_Player(int a, board * b,joueur * j){
     else return -1;
 }
 
-void connexion_udp(int port,char* addr,board* b,joueur* j){
+void connexion_udp(int port,char* addr,joueur* j, int codereq, bool* partie_en_cours, pthread_mutex_t* verrou){
     
     int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sockSend < 0) {
@@ -149,12 +153,13 @@ void connexion_udp(int port,char* addr,board* b,joueur* j){
         close(sockSend);
         exit(EXIT_FAILURE);
     }
-    dataS->b = b;
     dataS->j = j;
     dataS->sock_send = sockSend;
     dataS->server_addr = local_addr1;
-    dataS->mode_jeu = 0;
+    dataS->is_equipe = (codereq==2);
     dataS->nb_requete = 0;
+    dataS->partie_en_cours = partie_en_cours;
+    dataS->verrou = verrou;
 
     pthread_t send_thread;
     
@@ -164,8 +169,6 @@ void connexion_udp(int port,char* addr,board* b,joueur* j){
         free(dataS);
         exit(EXIT_FAILURE);
     }
-    
-    free(dataS);
 
 }
 struct sockaddr_in6 connexion_multicast(int port,char* addr,int * sock){

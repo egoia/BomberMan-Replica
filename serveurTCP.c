@@ -58,7 +58,7 @@ case_t* changements(board* old, board* new, int* nb){
             }
         }
     }
-    *nb = taille;
+    *(nb) = taille;
     return first_tab;
 }
 
@@ -95,7 +95,6 @@ void* game_solo(void* args){
         int sec_time_diff = (int)(current_time - time_at_sec) / CLOCKS_PER_SEC *1000;
 
         if(freq_time_diff>=FREQ){
-            fprintf(stderr, "FREQ\n");
             //enlever zone de danger
             update_dangerzone(delay_board);
             //update les bombes
@@ -120,19 +119,20 @@ void* game_solo(void* args){
             *nb = -1;
             case_t* changes = changements(plateau,delay_board,nb);
             char* message = format_partialgrid(12,0,0,num,*nb,changes);
-            free(nb);
             num = (num + 1)%65536;
             int env=0;
-            while(env<sizeof(message)){
-                int envoye = sendto(mes_args->socket_mdiff, message+env, sizeof(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
+            int taille_partial_grid = 5+3*(*nb);
+            while(env<taille_partial_grid){
+                int envoye = sendto(mes_args->socket_mdiff, message+env, taille_partial_grid-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
                 if (envoye < 0) {
                     perror("erreur send partial grid");
-                    continue;
+                    break;
                 }
                 env+=envoye;
             }
             free(changes);
             free(message);
+            free(nb);
 
             //plateau = delayboard
             memcpy(plateau, delay_board, sizeof(board));
@@ -144,16 +144,15 @@ void* game_solo(void* args){
             //send complete board
             char* message = format_fullgrid(11,0,0,num,plateau);
             num = (num + 1)%65536;
-            int env=0; 
-            printf("sizeof : %ld  strlen : %ld\n", sizeof(message), strlen(message));
-            while(env<sizeof(message)){
+            int env=0;
+            int taille = plateau->h*plateau->w +6;
+            while(env<taille){
                 //addresse et port pas bon
-                int envoye = sendto(mes_args->socket_mdiff, message+env, sizeof(message)-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
+                int envoye = sendto(mes_args->socket_mdiff, message+env, taille-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
                 if (envoye < 0) {
-                   // perror("erreur send partial grid");
-                    continue;
+                    perror("erreur send fullgrid ");
+                    break;
                 }
-                printf("%d env\n",envoye);
                 env+=envoye;
             }
             free(message);
@@ -347,7 +346,6 @@ int new_mdiff(int port, char* address, struct sockaddr_in6* servaddr) {
     }
     
     memset(servaddr, 0, sizeof(*servaddr));
-    fprintf(stderr,"adresse %s\n", address);
     servaddr->sin6_family = AF_INET6;
     servaddr->sin6_port = htons(port);
     inet_pton(AF_INET6, address, &servaddr->sin6_addr);

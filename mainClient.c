@@ -12,6 +12,8 @@
 #include "formatage.h"
 #include "clientUDP.h"
 
+pthread_mutex_t verrou = PTHREAD_MUTEX_INITIALIZER;
+
 int main(int argc, char* argv[])
 {   
     if(argc < 4) {
@@ -20,17 +22,15 @@ int main(int argc, char* argv[])
     }
     char* port = argv[2];
     char* hostname = argv[1];
-    char* codereq = argv[3];
+    int codereq = atoi(argv[3]);
     int* sock = malloc(sizeof(int));
     //Connexion TCP
-    struct adresse_mdiff addr=socket_client(port,hostname,atoi(codereq),sock);
+    struct adresse_mdiff addr=socket_client(port,hostname,codereq,sock);
 
     int portUDP=addr.portUDP;
     int portMdiff=addr.portmdiff;
     char* addresse=addr.adresse;
     int* entete=addr.entete;
-
-    fprintf(stderr,"add mdiff: %s\n", addresse);
 
 
     board* b = malloc(sizeof(board));;
@@ -43,16 +43,17 @@ int main(int argc, char* argv[])
     pos p ;
     p.x = 0; p.y = 0;
     player->posJ=p;
-    printf("pos : %d %d\n",player->posJ.x,player->posJ.y);
     player->id=entete[1];
     player->eq=entete[2];
-    //init_View();
     int* sockMult=malloc(sizeof(int));
     struct sockaddr_in6 client_addr=connexion_multicast(portMdiff,addresse,sockMult);
+    //connexion udp pour l'envoie de message
+    bool* partie_en_cours = malloc(sizeof(bool));
+    *(partie_en_cours) = true;
+    connexion_udp(portUDP,addresse,player,codereq,partie_en_cours,&verrou);
     // Envoi des données connexion reussi
-    char* buf = format_entete(atoi(codereq)+2, player->id,player->eq);
+    char* buf = format_entete(codereq+2, player->id,player->eq);
     int envoi = 0;
-    fprintf(stderr,"iciav\n");
     while(envoi<2) {
       
       int env = send(*sock, buf+envoi, sizeof(buf)-envoi, 0);
@@ -69,11 +70,8 @@ int main(int argc, char* argv[])
     int recu=0;
     char bufEntete[2];
     char bufPartialGrid[3];
-    fprintf(stderr,"attends\n");
     while(true){
-      fprintf(stderr,"lo\n");
       while(recu<2){
-        fprintf(stderr,"lo2\n");
         int recv=recvfrom(*sockMult,bufEntete+recu,2-recu,0,NULL,NULL);
         if(recv<0){
           perror("recv");
@@ -81,7 +79,6 @@ int main(int argc, char* argv[])
         }
         recu+=recv;
       }
-      fprintf(stderr, "DEBUG 1\n");
       
       recu=0;
       int * enteteGrid=deformat_entete(bufEntete);
@@ -100,7 +97,6 @@ int main(int argc, char* argv[])
       int * tab=deformat_partialgrid_1(bufPartialGrid);
       int nb=tab[2];
       char buff[3*nb];
-      fprintf(stderr, "DEBUG 2\n");
       while(recu<3*nb){
         int recv=recvfrom(*sockMult,buff+recu,(3*nb)-recu,0,NULL,NULL);
         if(recv<0){
@@ -116,10 +112,11 @@ int main(int argc, char* argv[])
     free(buf);
     int num_requete;
     int count=0;
-    char bufInfoGrille[4];
-    fprintf(stderr, "DEBUG 3\n");
-    while(count<4){
-      int recv=recvfrom(*sockMult,bufInfoGrille+recu,4-count,0,NULL,NULL);
+    setup_board(b);
+    int size = 4+b->w*b->h;
+    char bufGrille[size];
+    while(count<size){
+      int recv=recvfrom(*sockMult,bufGrille+count,size-count,0,NULL,NULL);
         if(recv<0){
           perror("recv");
           exit(1);
@@ -127,46 +124,89 @@ int main(int argc, char* argv[])
         count+=recv;
     }
     count=0;
-    int* infoGrille=deformat_fullgrid_1(bufInfoGrille);
-    num_requete=infoGrille[0];
-    int hauteur=infoGrille[1];
-    int largeur=infoGrille[2];
-    setup_board(b);
-    int taille=hauteur*largeur;
-    char grille[taille];
-    fprintf(stderr, "DEBUG 4\n");
-    while(count<taille){
-      int recv=recvfrom(*sockMult,grille+recu,taille-count,0,NULL,NULL);
-        if(recv<0){
-          perror("recv");
-          exit(1);
-        }
-        count+=recv;
-    }
-  fprintf(stderr,"recu grille\n");
+    int* deformat_grille = deformat_fullgrid_1(bufGrille);
+    num_requete = deformat_grille[0];
+    free(deformat_grille);
+    deformat_fullgrid_2(bufGrille+4, b);
+
     init_View();
     refresh_game_affichage(b, l);
-    //connexion udp pour l'envoie de message
-    connexion_udp(portUDP,addresse,b,player);
     
     
-    char buffer[BUF_SIZE];
     socklen_t addr_len = sizeof(client_addr);
     //mise ajour de la grille
     while (true) {
-      fprintf(stderr, "DEBUG 5\n");
-
-        int len = recvfrom(*sock, buffer, BUF_SIZE, 0, (struct sockaddr*)&client_addr, &addr_len);
-        
-        if (len < 0) {
-            perror("recvfrom failed");
-            break;
+        char buf_entete[2];
+        int r = 0;
+        while(r<2) {
+          int len = recvfrom(*sockMult, buf_entete+r, 2-r, 0, (struct sockaddr*)&client_addr, &addr_len);
+          if (len < 0) {
+              perror("recvfrom failed");
+              break;
+          }
+          r+=len;
         }
-        update_game(buffer, b);
-        fprintf(stderr,"iciboucle 3\n");
+
+        int* entete = deformat_entete(buf_entete);
+        if(entete[0]==11) {
+          char buf_grille[size];
+          int r = 0;
+          while(r<size) {
+            int len = recvfrom(*sockMult, buf_grille+r, size-r, 0, (struct sockaddr*)&client_addr, &addr_len);
+            if (len < 0) {
+                perror("recvfrom failed");
+                break;
+            }
+            r+=len;
+          }
+
+          int* tmp2 = deformat_fullgrid_1(buf_grille);
+          int tmp = tmp2[0];
+          free(tmp2);
+
+          if(tmp>num_requete || (num_requete > 60000 && tmp < 1000)) {
+            num_requete = tmp;
+            deformat_fullgrid_2(buf_grille+4,b);
+          }
+
+        }
+
+        else if(entete[0]==12) {
+          char buf_grille[4];
+          int r = 0;
+          while(r<4) {
+            int len = recvfrom(*sockMult, buf_grille+r, 4-r, 0, (struct sockaddr*)&client_addr, &addr_len);
+            if (len < 0) {
+                perror("recvfrom failed");
+                break;
+            }
+            r+=len;
+          }
+
+          int* tmp2 = deformat_partialgrid_1(buf_grille);
+          int tmp = tmp2[0];
+          int nb_cases = tmp2[1];
+          free(tmp2);
+
+          r = 0;
+          char buf_cases[nb_cases*3];
+          while(r<nb_cases*3) {
+            int len = recvfrom(*sockMult, buf_cases+r, nb_cases*3-r, 0, (struct sockaddr*)&client_addr, &addr_len);
+            if (len < 0) {
+                perror("recvfrom failed");
+                break;
+            }
+            r+=len;
+          }
+
+          if(tmp>num_requete || (num_requete > 60000 && tmp < 1000)) {
+            num_requete = tmp;
+            deformat_partialgrid_2(buf_cases,b,nb_cases);
+          }
+
+        }
+
         refresh_game_affichage(b, l);
-         fprintf(stderr,"iciboucle 4\n");
-        usleep(30*1000);
     }
     free_board(b);
 

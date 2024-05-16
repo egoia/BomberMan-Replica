@@ -47,8 +47,6 @@ int* deformat_entete(char* message){
     uint16_t eq = (entete<<15);
     tab[2]=eq>>15;
 
-    fprintf(stderr, "%d %d %d\n", tab[0], tab[1], tab[2]);
-
     return tab;
 }
 
@@ -160,7 +158,6 @@ struct adresse_mdiff deformat_adress_mdiff(char* message){
 
 char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, board* plateau){
     char* mess = malloc(6 + (plateau->h * plateau->w));
-    printf("size of mess malloc %ld\n", sizeof(mess));
     memset(mess, 0, 6 + (plateau->h * plateau->w) );
 
     char* entete = format_entete(code_req,id,eq);
@@ -184,8 +181,6 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
             i++;
         }
     }
-    printf("strle den mess malloc %ld\n", strlen(mess));
-    printf("i : %d , h*w : %d\n",i, hauteur*largeur);
 
     return mess;
 }
@@ -210,19 +205,9 @@ int* deformat_fullgrid_1(char* mess){
 } 
 
 void deformat_fullgrid_2(char* mess, board* plateau){
-    uint16_t num;
-    memcpy(&num, mess,sizeof(uint16_t));
-    num = ntohs(num);
-
-    uint8_t hauteur;
-    memcpy(&hauteur, mess+2,sizeof(uint8_t));
-       
-    uint8_t largeur;
-    memcpy(&largeur, mess+3,sizeof(uint8_t));
-
     int i=0;
-    for(int y = 0; y<hauteur; y++){
-        for(int x = 0; x<largeur; x++){
+    for(int y = 0; y<plateau->h; y++){
+        for(int x = 0; x<plateau->w; x++){
             uint8_t la_case;
             memcpy(&la_case,mess+4+i, sizeof(uint8_t));
             i++;
