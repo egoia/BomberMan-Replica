@@ -50,7 +50,7 @@ int main(int argc, char* argv[])
     //connexion udp pour l'envoie de message
     bool* partie_en_cours = malloc(sizeof(bool));
     *(partie_en_cours) = true;
-    connexion_udp(portUDP,addresse,player,codereq,partie_en_cours,&verrou);
+    
     // Envoi des données connexion reussi
     char* buf = format_entete(codereq+2, player->id,player->eq);
     int envoi = 0;
@@ -129,9 +129,9 @@ int main(int argc, char* argv[])
     free(deformat_grille);
     deformat_fullgrid_2(bufGrille+4, b);
 
-    init_View();
+     init_View();
+    connexion_udp(portUDP,addresse,player,codereq,partie_en_cours,&verrou);
     refresh_game_affichage(b, l);
-    
     
     socklen_t addr_len = sizeof(client_addr);
     //mise ajour de la grille

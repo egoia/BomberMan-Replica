@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define TEXT_SIZE 255
 
@@ -25,18 +26,8 @@ typedef struct pos {
     int y;
 } pos;
 
-void setup_board(board* board) {
-    int lines; int columns;
-    getmaxyx(stdscr,lines,columns);
-    board->h = lines - 2 - 1; // 2 rows reserved for border, 1 row for chat
-    board->w = columns - 2; // 2 columns reserved for border
-    board->grid = calloc((board->w)*(board->h),sizeof(char));
-}
-
-void free_board(board* board) {
-    free(board->grid);
-}
-
+#define WIDTH 16
+#define HEIGHT 16
 int get_grid(board* b, int x, int y) {
     return b->grid[y*b->w + x];
 }
@@ -44,6 +35,70 @@ int get_grid(board* b, int x, int y) {
 void set_grid(board* b, int x, int y, int v) {
     b->grid[y*b->w + x] = v;
 }
+void setup_board(board* board) {
+    /*int lines; int columns;
+    getmaxyx(stdscr,lines,columns);*/
+    board->h = HEIGHT; // 2 rows reserved for border, 1 row for chat
+    board->w =  WIDTH; // 2 columns reserved for border
+    board->grid = calloc((board->w)*(board->h),sizeof(char));
+    srand(time(NULL)); // Initialise le générateur de nombres aléatoires
+    for(int i =0;i<board->w;i++){
+        for(int j =0;j<board->h;j++){
+            int random_number = rand() % 10;
+            if(random_number==1)
+                set_grid(board,i,j,1);
+            else{
+                set_grid(board,i,j,2);
+            }
+        }
+
+    }
+    int w = board ->w;
+    int h = board->h;
+
+    //top left
+    set_grid(board,0,0,5);
+    set_grid(board,1,0,0);
+    set_grid(board,0,1,0);
+    set_grid(board,2,0,0);
+    set_grid(board,0,2,0);
+    set_grid(board,3,0,0);
+    set_grid(board,0,3,0);
+
+    //top right
+    set_grid(board,w-1,0,5+2);
+    set_grid(board,w-2,0,0);
+    set_grid(board,w-1,1,0);
+    set_grid(board,w-3,0,0);
+    set_grid(board,w-1,2,0);
+    set_grid(board,w-4,0,0);
+    set_grid(board,w-1,3,0);
+    
+    //bottom left
+    set_grid(board,0,h-1,5+1);
+    set_grid(board,1,h-1,0);
+    set_grid(board,0,h-2,0);
+    set_grid(board,2,h-1,0);
+    set_grid(board,0,h-3,0);
+    set_grid(board,3,h-1,0);
+    set_grid(board,0,h-4,0);
+
+    //bottom right
+    set_grid(board,w-1,h-1,5+3);
+    set_grid(board,w-2,h-1,0);
+    set_grid(board,w-1,h-2,0);
+    set_grid(board,w-3,h-1,0);
+    set_grid(board,w-1,h-3,0);
+    set_grid(board,w-4,h-1,0);
+    set_grid(board,w-1,h-4,0);
+
+}
+
+void free_board(board* board) {
+    free(board->grid);
+}
+
+
 
 void refresh_game(board* b, line* l) {
     // Update grid
@@ -52,11 +107,27 @@ void refresh_game(board* b, line* l) {
         for (x = 0; x < b->w; x++) {
             char c;
             switch (get_grid(b,x,y)) {
-                case 0:
-                    c = ' ';
+                 case 0:
+                    c = ' ';//Pas de mur
                     break;
+
                 case 1:
-                    c = 'O';
+                    c = 'X';//Mur Indestructible
+                    break;
+                case 2 :
+                    c = '#';//Mur destructible
+                    break;
+
+                case 3 : 
+                    c = '*';//Bombe             
+                    break;
+                case 4 : 
+                    c = '?';//Zone de danger
+                    break;
+                case 5 :
+                    c = 'O'; //Joueur
+                    
+                    set_grid(b,x,y,0);
                     break;
                 default:
                     c = '?';

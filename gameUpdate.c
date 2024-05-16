@@ -61,13 +61,14 @@ int control(/*line* l*/) {
     int prev_c = ERR;
     // We consume all similar consecutive key presses
     while ((c = getch()) != ERR) { // getch returns the first key press in the queue
+
         if (prev_c != ERR) {
             ungetch(c); // put 'c' back in the queue
             break;
         }
         prev_c = c;
     }
-    int a = -2;
+    int a = -1;
     switch (prev_c) {
         case ERR: break;
         case KEY_LEFT:

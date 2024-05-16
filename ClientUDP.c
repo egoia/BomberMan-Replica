@@ -22,19 +22,20 @@ void *send_data(void *arg) {
     while (1) {
         pthread_mutex_lock(data->verrou);
         if(!(*(data->partie_en_cours))){
+                    fprintf(stderr,"terminié\n");
+
             break;
         }
         pthread_mutex_unlock(data->verrou);
-        fprintf(stderr,"al\n");
         int a = control();
         if (a == -1) continue;
+        fprintf(stderr,"bval a%d ",a);
         joueur* j = data->j;
         int codereq = (data->is_equipe) ? 6 : 5;
         char* message = format_action(codereq, j->id, j->eq, data->nb_requete, a);
-
         int i = 0;
         while(i<4) {
-            int sent = sendto(sock, message+i, strlen(message)-i, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
+            int sent = sendto(sock, message+i, 4-i, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
             if (sent < 0) {
                 perror("sendto failed");
                 break;
@@ -44,7 +45,7 @@ void *send_data(void *arg) {
 
         data->nb_requete = (data->nb_requete + 1) % 65536;
         free(message);
-    }
+    } fprintf(stderr,"casffka\n");
     free(data->partie_en_cours);
     free(data->j);
     close(sock);
