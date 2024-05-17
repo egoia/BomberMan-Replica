@@ -216,12 +216,15 @@ int* deformat_partialgrid_1(char* mess){
     int * tab = malloc(2*sizeof(int));
     uint16_t num;
     memcpy(&num,mess+2,2);
+    memcpy(&num,mess+2,2);
     uint8_t nb;
+    memcpy(&nb,mess+4,1);
     memcpy(&nb,mess+4,1);
     tab[0]=ntohs(num);
     tab[1]=nb;
     return tab;
 }
+
 
 void deformat_partialgrid_2(char* mess,board * board,int nb){
 
@@ -230,13 +233,16 @@ void deformat_partialgrid_2(char* mess,board * board,int nb){
 
         uint8_t y; 
         memcpy( &y, mess+5+i, sizeof(uint8_t));
+        memcpy( &y, mess+5+i, sizeof(uint8_t));
         i++;
 
         uint8_t x; 
         memcpy( &x, mess+5+i, sizeof(uint8_t));
+        memcpy( &x, mess+5+i, sizeof(uint8_t));
         i++;
 
         uint8_t v; 
+        memcpy( &v, mess+5+i, sizeof(uint8_t));
         memcpy( &v, mess+5+i, sizeof(uint8_t));
         i++;
 

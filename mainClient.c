@@ -92,9 +92,6 @@ int main(int argc, char* argv[])
   
     free(buf);
     int num_requete;
-    int count=0;
-
-    count=0;
     
     deformat_fullgrid_2(bufMessage, b);
 

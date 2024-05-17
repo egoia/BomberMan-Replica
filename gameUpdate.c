@@ -107,9 +107,10 @@ bool perform_action(board* b, joueur* player, action a) {
 
     int xd = 0;
     int yd = 0;
+    fprintf(stderr,"action %d\n",a.code);
+    fprintf(stderr, "j joueur id : %d\n", player->id);
     switch (a.code) {
-        case 3:
-            
+        case 3:      
             xd = -1; yd = 0; break;
         case 1:
             xd = 1; yd = 0; break;
@@ -152,9 +153,13 @@ bool perform_action(board* b, joueur* player, action a) {
             if(get_grid(b, player->posJ.x, player->posJ.y)!=4){
                 set_grid(b, player->posJ.x, player->posJ.y, 5+player->id); // Marquer la nouvelle position
             }
+                                fprintf(stderr,"le deplacemeeeeeeeeeeeeeee5555t");
+
             return true;
             
         }
+                    fprintf(stderr,"le deplacemeeeeeeeeeeeeeeeent");
+
     }
     return false;
 }

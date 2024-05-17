@@ -32,15 +32,11 @@ void *send_data(void *arg) {
         joueur* j = data->j;
         int codereq = (data->is_equipe) ? 6 : 5;
         char* message = format_action(codereq, j->id, j->eq, data->nb_requete, a);
-        int i = 0;
-        while(i<4) {
-            int sent = sendto(sock, message+i, 4-i, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
-            if (sent < 0) {
-                perror("sendto failed");
-                break;
-            }  
-            i+=sent;     
-        }
+        int sent = sendto(sock, message, 4, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
+        if (sent < 0) {
+            perror("sendto failed");
+            break;
+        } 
 
         data->nb_requete = (data->nb_requete + 1) % 65536;
         free(message);
