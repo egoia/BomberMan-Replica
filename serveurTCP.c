@@ -106,13 +106,13 @@ void* game_solo(void* args){
                 playerDead((joueurs+i), delay_board);
             }
             //traiter les derniere demandes des joueurs
-            for(int i=0; i<4; i++){
+            /*for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
                     if((*(joueurs+i)).status!=-1){
                         perform_action(delay_board, (joueurs+i), *(actions+i+j));
                     }
                 }
-            }
+            }*/
 
             //send partial board
             int* nb = malloc(sizeof(int));
@@ -145,7 +145,7 @@ void* game_solo(void* args){
             char* message = format_fullgrid(11,0,0,num,plateau);
             num = (num + 1)%65536;
             int env=0;
-            int taille = plateau->h*plateau->w +6;
+            int taille = plateau->h*(plateau->w)+6;
             while(env<taille){
                 //addresse et port pas bon
                 int envoye = sendto(mes_args->socket_mdiff, message+env, taille-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
@@ -163,7 +163,7 @@ void* game_solo(void* args){
         char buf[4];
         int recu = 0;
         while(recu!=4) {
-            int rcv = recvfrom(mes_args->socket_mdiff, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
+            int rcv = recvfrom(mes_args->socket_udp, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
             if (rcv < 0) {
                 if(errno == EAGAIN || errno == EWOULDBLOCK) {
                     // il n'y a rien a lire

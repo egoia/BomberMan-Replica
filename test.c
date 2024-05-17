@@ -216,6 +216,29 @@ bool perform_action(board* b, pos* p, ACTION a) {
     return false;
 }
 
+char* format_fullgrid(board* plateau){
+    char* mess = malloc(6 + (plateau->h * plateau->w));
+    memset(mess, 0, 6 + (plateau->h * plateau->w) );
+
+    uint8_t hauteur = plateau->h;
+    memcpy(mess+4, &hauteur, sizeof(uint8_t));
+       
+    uint8_t largeur = plateau->w;
+    memcpy(mess+5, &largeur, sizeof(uint8_t));
+
+    int i=0;
+    for(int y = 0; y<hauteur; y++){
+        for(int x = 0; x<largeur; x++){
+            uint8_t la_case = get_grid(plateau,x,y);
+            memcpy(mess+6+i, &la_case, sizeof(uint8_t));
+            fprintf(stderr, "APRES FORMAT : x : %d y : %d la case : %d\n", x, y, la_case);
+            i++;
+        }
+    }
+
+    return mess;
+}
+
 int main()
 {
     board* b = malloc(sizeof(board));;
@@ -223,26 +246,35 @@ int main()
     l->cursor = 0;
     pos* p = malloc(sizeof(pos));
     p->x = 0; p->y = 0;
-
+    setup_board(b);
+format_fullgrid(b);
     // NOTE: All ncurses operations (getch, mvaddch, refresh, etc.) must be done on the same thread.
     initscr(); /* Start curses mode */
-    raw(); /* Disable line buffering */
+    //raw(); /* Disable line buffering */
     intrflush(stdscr, FALSE); /* No need to flush when intr key is pressed */
     keypad(stdscr, TRUE); /* Required in order to get events from keyboard */
     nodelay(stdscr, TRUE); /* Make getch non-blocking */
-    noecho(); /* Don't echo() while we do getch (we will manually print characters when relevant) */
-    curs_set(0); // Set the cursor to invisible
-    start_color(); // Enable colors
-    init_pair(1, COLOR_YELLOW, COLOR_BLACK); // Define a new color style (text is yellow, background is black)
-
-    setup_board(b);
+    //noecho(); /* Don't echo() while we do getch (we will manually print characters when relevant) */
+    //curs_set(0); // Set the cursor to invisible
+    //start_color(); // Enable colors
+    //init_pair(1, COLOR_YELLOW, COLOR_BLACK); // Define a new color style (text is yellow, background is black)
+    
+   /* setup_board(b);
     while (true) {
         ACTION a = control(l);
         if (perform_action(b, p, a)) break;
         refresh_game(b,l);
         usleep(30*1000);
     }
-    free_board(b);
+
+    setup_board(b);
+    while (true) {
+        ACTION a = control(l);
+        if (perform_action(b, p, a)) break;
+        //refresh_game(b,l);
+        usleep(30*1000);
+    }
+    free_board(b);*/
 
     curs_set(1); // Set the cursor to visible again
     endwin(); /* End curses mode */

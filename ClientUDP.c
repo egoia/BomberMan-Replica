@@ -22,14 +22,13 @@ void *send_data(void *arg) {
     while (1) {
         pthread_mutex_lock(data->verrou);
         if(!(*(data->partie_en_cours))){
-                    fprintf(stderr,"terminié\n");
+                    fprintf(stderr,"terminé\n");
 
             break;
         }
         pthread_mutex_unlock(data->verrou);
         int a = control();
         if (a == -1) continue;
-        fprintf(stderr,"bval a%d ",a);
         joueur* j = data->j;
         int codereq = (data->is_equipe) ? 6 : 5;
         char* message = format_action(codereq, j->id, j->eq, data->nb_requete, a);
@@ -45,7 +44,7 @@ void *send_data(void *arg) {
 
         data->nb_requete = (data->nb_requete + 1) % 65536;
         free(message);
-    } fprintf(stderr,"casffka\n");
+    } 
     free(data->partie_en_cours);
     free(data->j);
     close(sock);

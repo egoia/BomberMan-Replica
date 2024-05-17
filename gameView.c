@@ -34,13 +34,14 @@ void refresh_game_affichage(board* b, line* l) {
                 case 4 : 
                     c = '?';//Zone de danger
                     break;
-                case 5 :
-                    c = 'O'; //Joueur
-                    
-                    set_grid(b,x,y,0);
+                case 5 : 
+                case 6 : 
+                case 7 : 
+                case 8 :  
+                    c = 'O'; //Joueur 
                     break;
                 default:
-                    c = '?';
+                    c = '-';
                     break;
             }
             mvaddch(y+1,x+1,c);

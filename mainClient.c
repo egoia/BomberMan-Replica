@@ -69,7 +69,9 @@ int main(int argc, char* argv[])
     //on attends de recevoir la première grille complète
     int recu=0;
     char bufEntete[2];
+    memset(bufEntete, 0, 2);
     char bufPartialGrid[3];
+    memset(bufPartialGrid, 0, 3);
     while(true){
       while(recu<2){
         int recv=recvfrom(*sockMult,bufEntete+recu,2-recu,0,NULL,NULL);
@@ -93,10 +95,12 @@ int main(int argc, char* argv[])
         }
         recu+=recv;
       }
+
       recu=0;
       int * tab=deformat_partialgrid_1(bufPartialGrid);
       int nb=tab[2];
       char buff[3*nb];
+      memset(buff, 0, 3*nb);
       while(recu<3*nb){
         int recv=recvfrom(*sockMult,buff+recu,(3*nb)-recu,0,NULL,NULL);
         if(recv<0){
@@ -113,8 +117,9 @@ int main(int argc, char* argv[])
     int num_requete;
     int count=0;
     setup_board(b);
-    int size = 4+b->w*b->h;
+    int size = 4+(b->w)*(b->h);
     char bufGrille[size];
+    memset(bufGrille, 0, size);
     while(count<size){
       int recv=recvfrom(*sockMult,bufGrille+count,size-count,0,NULL,NULL);
         if(recv<0){
@@ -127,9 +132,9 @@ int main(int argc, char* argv[])
     int* deformat_grille = deformat_fullgrid_1(bufGrille);
     num_requete = deformat_grille[0];
     free(deformat_grille);
-    deformat_fullgrid_2(bufGrille+4, b);
+    deformat_fullgrid_2(bufGrille, b);
 
-     init_View();
+    init_View();
     connexion_udp(portUDP,addresse,player,codereq,partie_en_cours,&verrou);
     refresh_game_affichage(b, l);
     
@@ -137,6 +142,7 @@ int main(int argc, char* argv[])
     //mise ajour de la grille
     while (true) {
         char buf_entete[2];
+        memset(buf_entete, 0, 2);
         int r = 0;
         while(r<2) {
           int len = recvfrom(*sockMult, buf_entete+r, 2-r, 0, (struct sockaddr*)&client_addr, &addr_len);
@@ -150,29 +156,33 @@ int main(int argc, char* argv[])
         int* entete = deformat_entete(buf_entete);
         if(entete[0]==11) {
           char buf_grille[size];
-          int r = 0;
-          while(r<size) {
-            int len = recvfrom(*sockMult, buf_grille+r, size-r, 0, (struct sockaddr*)&client_addr, &addr_len);
+          memset(buf_grille, 0, size);
+          int lu = 0;
+          while(lu<size) {
+            int len = recvfrom(*sockMult, buf_grille+lu, size-lu, 0, (struct sockaddr*)&client_addr, &addr_len);
             if (len < 0) {
                 perror("recvfrom failed");
                 break;
             }
-            r+=len;
+            lu+=len;
           }
-
+          
           int* tmp2 = deformat_fullgrid_1(buf_grille);
           int tmp = tmp2[0];
-          free(tmp2);
+          
 
           if(tmp>num_requete || (num_requete > 60000 && tmp < 1000)) {
             num_requete = tmp;
-            deformat_fullgrid_2(buf_grille+4,b);
+            deformat_fullgrid_2(buf_grille,b);
           }
+          free(tmp2);
+
 
         }
 
         else if(entete[0]==12) {
           char buf_grille[4];
+          memset(buf_grille, 0, 4);
           int r = 0;
           while(r<4) {
             int len = recvfrom(*sockMult, buf_grille+r, 4-r, 0, (struct sockaddr*)&client_addr, &addr_len);
@@ -190,6 +200,7 @@ int main(int argc, char* argv[])
 
           r = 0;
           char buf_cases[nb_cases*3];
+          memset(buf_cases, 0, nb_cases*3);
           while(r<nb_cases*3) {
             int len = recvfrom(*sockMult, buf_cases+r, nb_cases*3-r, 0, (struct sockaddr*)&client_addr, &addr_len);
             if (len < 0) {

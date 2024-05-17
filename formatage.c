@@ -178,6 +178,7 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
         for(int x = 0; x<largeur; x++){
             uint8_t la_case = get_grid(plateau,x,y);
             memcpy(mess+6+i, &la_case, sizeof(uint8_t));
+            fprintf(stderr, "AVANT FORMAT : x : %d y : %d la case : %d\n", x, y, la_case);
             i++;
         }
     }
@@ -209,7 +210,10 @@ void deformat_fullgrid_2(char* mess, board* plateau){
     for(int y = 0; y<plateau->h; y++){
         for(int x = 0; x<plateau->w; x++){
             uint8_t la_case;
+            memset(&la_case, 0, sizeof(la_case));
             memcpy(&la_case,mess+4+i, sizeof(uint8_t));
+
+            fprintf(stderr, "APRES FORMAT : x : %d y : %d la case : %d\n", x, y, la_case);
             i++;
             set_grid(plateau,x,y,la_case);
         }
@@ -280,11 +284,13 @@ void deformat_partialgrid_2(char* mess,board * board,int nb){
 
 /*
 int main(){
-    char* hihi = "fd27::1";
-    char* lala=format_action(13,3,0,11,2);
+    board* b;
+    setup_board(b);
+    char* lala=format_fullgrid(0,0,0,0, b);
     for(int i=0;i<3;i++){
         printf("%02X\n",(unsigned char)lala[i]);
     }
-    int* entete=deformat_action(lala);
-    printf("%d %d %d %d %d",entete[0], entete[1], entete[2],entete[3],entete[4]);
-}*/
+    deformat_fullgrid_2(lala+6,b);
+    //printf("%d %d %d %d %d",entete[0], entete[1], entete[2],entete[3],entete[4]);
+}
+*/
