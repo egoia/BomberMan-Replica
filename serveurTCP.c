@@ -37,6 +37,13 @@ struct game_args{
     pthread_mutex_t* mutex;
 }game_args;
 
+struct recv_args{
+    action* actions;
+    int* sock_udp;
+    pthread_mutex_t* mutex;
+    bool* partie_en_cours;
+}recv_args;
+
 case_t* changements(board* old, board* new, int* nb){
     size_t taille = 0;
     for(int x = 0; x<old->w; x++){
@@ -60,6 +67,55 @@ case_t* changements(board* old, board* new, int* nb){
     }
     *(nb) = taille;
     return first_tab;
+}
+
+void* action_request(void* args){
+
+    struct recv_args* mes_args = (struct recv_args*)(args);
+    action* actions = mes_args->actions;
+    int* sock_udp = mes_args->sock_udp;
+    pthread_mutex_t 
+    finpartie
+
+    while(1){
+        //recevoir les demandes des joueurs
+        char buf[4];
+        int recu = 0;
+        while(recu!=4) {
+            int rcv = recvfrom(mes_args->socket_, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
+            if (rcv < 0) {
+                if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                    // il n'y a rien a lire
+                    break;
+                }
+                perror("erreur recv demandes d'action");
+                break;
+            }
+            recu+=rcv;
+        }
+        if(recu==0){
+            continue;
+        }
+        int* mess = deformat_action(buf);
+        action act;
+        if(mess[4]==4){
+            if(*(actions+mess[1]*2+1).num<mess[3] || *(actions+mess[1]*2+1).num>60000 && mess[3]<1000 ){
+                act.code=4;
+                act.num=mess[3];
+                *(actions+mess[1]*2+1)=act;
+            }
+        }
+        else{
+            if(*(actions+mess[1]*2).num<mess[3] || *(actions+mess[1]*2).num>60000 && mess[3]<1000 ){
+                act.code=mess[4];
+                act.num=mess[3];
+                *(actions+mess[1]*2)=act;
+            }
+        }
+        free(mess);
+        
+    }
+    
 }
 
 void* game_solo(void* args){
@@ -113,7 +169,6 @@ void* game_solo(void* args){
                     }
                 }
             }
-
             //send partial board
             int* nb = malloc(sizeof(int));
             *nb = -1;
@@ -159,38 +214,7 @@ void* game_solo(void* args){
             time_at_sec = clock();
         }
 
-        //recevoir les demandes des joueurs
-        char buf[4];
-        int recu = 0;
-        while(recu!=4) {
-            int rcv = recvfrom(mes_args->socket_mdiff, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
-            if (rcv < 0) {
-                if(errno == EAGAIN || errno == EWOULDBLOCK) {
-                    // il n'y a rien a lire
-                    break;
-                }
-                perror("erreur recv demandes d'action");
-                break;
-            }
-            recu+=rcv;
-        }
-        if(recu==0){
-            continue;
-        }
-        int* mess = deformat_action(buf);
-        if(mess[4]==4){
-            action act;
-            act.code=4;
-            act.num=mess[3];
-            *(actions+mess[1]*2+1)=act;
-        }
-        else{
-            action act;
-            act.code=mess[4];
-            act.num=mess[3];
-            *(actions+mess[1]*2)=act;
-        }
-        free(mess);
+        
     }
     //free
     free(actions);
