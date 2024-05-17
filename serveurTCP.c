@@ -120,15 +120,11 @@ void* game_solo(void* args){
             case_t* changes = changements(plateau,delay_board,nb);
             char* message = format_partialgrid(12,0,0,num,*nb,changes);
             num = (num + 1)%65536;
-            int env=0;
             int taille_partial_grid = 5+3*(*nb);
-            while(env<taille_partial_grid){
-                int envoye = sendto(mes_args->socket_mdiff, message+env, taille_partial_grid-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
-                if (envoye < 0) {
-                    perror("erreur send partial grid");
-                    break;
-                }
-                env+=envoye;
+            int envoye = sendto(mes_args->socket_mdiff, message, taille_partial_grid, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
+            if (envoye < 0) {
+                perror("erreur send partial grid");
+                break;
             }
             free(changes);
             free(message);
@@ -144,39 +140,30 @@ void* game_solo(void* args){
             //send complete board
             char* message = format_fullgrid(11,0,0,num,plateau);
             num = (num + 1)%65536;
-            int env=0;
             int taille = plateau->h*(plateau->w)+6;
-            while(env<taille){
-                //addresse et port pas bon
-                int envoye = sendto(mes_args->socket_mdiff, message+env, taille-env, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
-                if (envoye < 0) {
-                    perror("erreur send fullgrid ");
-                    break;
-                }
-                env+=envoye;
+            
+            int envoye = sendto(mes_args->socket_mdiff, message, taille, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
+            if (envoye < 0) {
+                perror("erreur send fullgrid ");
+                break;
             }
+
             free(message);
             time_at_sec = clock();
         }
 
         //recevoir les demandes des joueurs
         char buf[4];
-        int recu = 0;
-        while(recu!=4) {
-            int rcv = recvfrom(mes_args->socket_udp, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
-            if (rcv < 0) {
-                if(errno == EAGAIN || errno == EWOULDBLOCK) {
-                    // il n'y a rien a lire
-                    break;
-                }
-                perror("erreur recv demandes d'action");
-                break;
+        int rcv = recvfrom(mes_args->socket_udp, buf, sizeof(buf), MSG_DONTWAIT,NULL,NULL);
+        if (rcv < 0) {
+            if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                // il n'y a rien a lire
+                continue;
             }
-            recu+=rcv;
-        }
-        if(recu==0){
+            perror("erreur recv demandes d'action");
             continue;
         }
+
         int* mess = deformat_action(buf);
         if(mess[4]==4){
             action act;

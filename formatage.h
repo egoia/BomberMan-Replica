@@ -29,7 +29,7 @@ struct adresse_mdiff{
 
 char* format_entete(uint16_t code_req, uint16_t id, uint16_t eq);
 int* deformat_entete(char* message);
-void affiche_hexa(char* message);
+void affiche_hexa(char* message, int t);
 char* format_action(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint16_t action);
 int* deformat_action(char* message);
 char* format_tchat(uint16_t code_req, uint16_t id, uint16_t eq, uint8_t len, char* data);
