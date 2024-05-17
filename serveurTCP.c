@@ -30,11 +30,11 @@ struct tcp_thread_args {
 }tcp_thread_args;
 
 struct game_args{
-    int socket_udp;
     int socket_mdiff;
     struct sockaddr_in6 addr_mdiff;
     bool* inGame;
     pthread_mutex_t* mutex;
+    action* actions;
 }game_args;
 
 struct recv_args{
@@ -74,15 +74,18 @@ void* action_request(void* args){
     struct recv_args* mes_args = (struct recv_args*)(args);
     action* actions = mes_args->actions;
     int* sock_udp = mes_args->sock_udp;
-    pthread_mutex_t 
-    finpartie
+    pthread_mutex_t* mutex = mes_args->mutex;
+    bool* partie = mes_args->partie_en_cours;
 
     while(1){
+        pthread_mutex_lock(mutex);
+        if(!(*partie_en_cours))break;
+        pthread_mutex_unlock(mutex);
         //recevoir les demandes des joueurs
         char buf[4];
         int recu = 0;
         while(recu!=4) {
-            int rcv = recvfrom(mes_args->socket_, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
+            int rcv = recvfrom(socket_udp, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
             if (rcv < 0) {
                 if(errno == EAGAIN || errno == EWOULDBLOCK) {
                     // il n'y a rien a lire
@@ -99,22 +102,27 @@ void* action_request(void* args){
         int* mess = deformat_action(buf);
         action act;
         if(mess[4]==4){
-            if(*(actions+mess[1]*2+1).num<mess[3] || *(actions+mess[1]*2+1).num>60000 && mess[3]<1000 ){
+            pthread_mutex_lock(mutex);
+            if(*(actions+mess[1]*2+1).num==NULL || *(actions+mess[1]*2+1).num<mess[3] || *(actions+mess[1]*2+1).num>60000 && mess[3]<1000 ){
                 act.code=4;
                 act.num=mess[3];
                 *(actions+mess[1]*2+1)=act;
             }
+            pthread_mutex_unlock(mutex);
         }
         else{
-            if(*(actions+mess[1]*2).num<mess[3] || *(actions+mess[1]*2).num>60000 && mess[3]<1000 ){
+            pthread_mutex_lock(mutex);
+            if(*(actions+mess[1]*2+1).num==NULL || *(actions+mess[1]*2).num<mess[3] || *(actions+mess[1]*2).num>60000 && mess[3]<1000 ){
                 act.code=mess[4];
                 act.num=mess[3];
                 *(actions+mess[1]*2)=act;
             }
+            pthread_mutex_unlock(mutex);
         }
         free(mess);
         
     }
+    free(actions);
     
 }
 
@@ -129,7 +137,7 @@ void* game_solo(void* args){
     memcpy(delay_board, plateau, sizeof(board));
     //actions des joueurs
     //le dernier mouvement demandé par le joueur id est stocké à actions[id*2] et sa derniere demande de bombe à actions[id*2+1]
-    struct action* actions = malloc(sizeof(action)*8);
+    struct action* actions = mes_args->actions;
     clock_t current_time;
     clock_t time_at_freq=clock();
     clock_t time_at_sec=clock()-CLOCKS_PER_SEC; // soustraction pour que la boucle envoie le plateau entier dès la première itération
@@ -165,7 +173,12 @@ void* game_solo(void* args){
             for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
                     if((*(joueurs+i)).status!=-1){
-                        perform_action(delay_board, (joueurs+i), *(actions+i+j));
+                        pthread_mutex_lock(mutex);
+                        if(*(actions+i+j)!=NULL){
+                            perform_action(delay_board, (joueurs+i), *(actions+i+j));
+                            *(actions+i+j)=NULL;
+                        }
+                        pthread_mutex_unlock(mutex);
                     }
                 }
             }
@@ -217,7 +230,6 @@ void* game_solo(void* args){
         
     }
     //free
-    free(actions);
     free(mes_args);
     free_board(plateau);
     free_board(delay_board);
@@ -636,15 +648,31 @@ int main(int argc, char** argv) {
                 pthread_t thread;
 
                 struct game_args *partie_args = malloc(sizeof(struct game_args));
-                //problème ici mauvaise initialisation peutetre
                 
-                partie_args->socket_udp = sock_udp_solo;
                 partie_args->socket_mdiff = sock_mdiff_solo;
                 partie_args->addr_mdiff = sock_adresse_mdiff_solo;
                 partie_args->inGame = is_solo_en_cours;
                 partie_args->mutex = mutex;
+                action* actions = malloc(sizeof(action)*8);
+                for(int i =0; i<8; i++){
+                    *(actions+i)=NULL;
+                }
+                partie_args->actions = actions;
 
                 if(pthread_create(&thread, NULL, game_solo, (void *)partie_args)){
+                    perror("pthread_create");
+                    continue;
+                }
+
+                //thread reception données
+                pthread_t thread2;
+                struct recv_args *req_args = malloc(sizeof(struct game_args));
+                
+                req_args->socket_udp = sock_udp_solo;
+                req_args->partie_en_cours = is_solo_en_cours;
+                req_args->mutex = mutex;
+                req_args->actions = actions;
+                if(pthread_create(&thread2, NULL, action_request, (void *)req_args)){
                     perror("pthread_create");
                     continue;
                 }
