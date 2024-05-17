@@ -83,20 +83,13 @@ void* action_request(void* args){
         pthread_mutex_unlock(mutex);
         //recevoir les demandes des joueurs
         char buf[4];
-        int recu = 0;
-        while(recu!=4) {
-            int rcv = recvfrom(socket_udp, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
-            if (rcv < 0) {
-                if(errno == EAGAIN || errno == EWOULDBLOCK) {
-                    // il n'y a rien a lire
-                    break;
-                }
-                perror("erreur recv demandes d'action");
-                break;
+        int rcv = recvfrom(socket_udp, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT,NULL,NULL);
+        if (rcv < 0) {
+            if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                // il n'y a rien a lire
+                continue;
             }
-            recu+=rcv;
-        }
-        if(recu==0){
+            perror("erreur recv demandes d'action");
             continue;
         }
         int* mess = deformat_action(buf);
