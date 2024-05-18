@@ -1,5 +1,6 @@
 #ifndef TYPES_H  
 #define TYPES_H
+#include <time.h>
 
 #define TEXT_SIZE 255
 
@@ -37,6 +38,7 @@ typedef struct joueur {
     int status;  // 1 en vie, -1 mort
     int id;
     int eq;
+    clock_t afk; // temps en secondes depuis la dernière fois que le joueur a été actif
 } joueur;
 
 typedef struct board {

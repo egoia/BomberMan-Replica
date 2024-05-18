@@ -100,14 +100,13 @@ int control(/*line* l*/) {
 //maj du jeu dans le serveur
 bool perform_action(board* b, joueur* player, action a) {
     
-    if(get_grid(b,player->posJ.x,player->posJ.y)==5){
+    if(get_grid(b,player->posJ.x,player->posJ.y)==4){
         player->status=-1;
         return true;
     }
 
     int xd = 0;
     int yd = 0;
-    fprintf(stderr,"action %d\n",a.code);
     fprintf(stderr, "j joueur id : %d\n", player->id);
     switch (a.code) {
         case 3:      

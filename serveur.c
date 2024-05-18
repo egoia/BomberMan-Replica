@@ -30,16 +30,20 @@ struct tcp_thread_args {
 }tcp_thread_args;
 
 struct game_args{
+    board* plateau;
     int socket_mdiff;
+    joueur* joueurs;
     struct sockaddr_in6 addr_mdiff;
     bool* inGame;
     pthread_mutex_t* mutex;
     action* actions;
+    bool is_partie_equipe;
 }game_args;
 
 struct recv_args{
     action* actions;
     int sock_udp;
+    joueur* joueurs;
     pthread_mutex_t* mutex;
     bool* partie_en_cours;
 }recv_args;
@@ -76,8 +80,20 @@ void* action_request(void* args){
     int sock_udp = mes_args->sock_udp;
     pthread_mutex_t* mutex = mes_args->mutex;
     bool* partie_en_cours = mes_args->partie_en_cours;
+    joueur* joueurs = mes_args->joueurs;
 
     while(1){
+
+        for(size_t i = 0; i<4; ++i) {
+            clock_t last_act = joueurs[i].afk;
+            clock_t now = clock();
+            int seconds_afk = (now-last_act) / CLOCKS_PER_SEC;
+            if(seconds_afk>=60) {
+                fprintf(stderr, "VOUS ETES MORT \n");
+                joueurs[i].status = -1;
+            }
+        }
+
         pthread_mutex_lock(mutex);
         if(!(*partie_en_cours))break;
         pthread_mutex_unlock(mutex);
@@ -93,10 +109,12 @@ void* action_request(void* args){
             continue;
         }
         int* mess = deformat_action(buf);
+        int id_joueur = mess[1];
+        joueurs[id_joueur].afk = clock();
         action act;
         if(mess[4]==4){
             pthread_mutex_lock(mutex);
-            if((*(actions+mess[1]*2+1)).code==-1 || (*(actions+mess[1]*2+1)).num<mess[3] || ((*(actions+mess[1]*2+1)).num>60000 && mess[3]<1000)){
+            if((*(actions+id_joueur*2+1)).code==-1 || (*(actions+id_joueur*2+1)).num<mess[3] || ((*(actions+id_joueur*2+1)).num>60000 && mess[3]<1000)){
                 act.code=4;
                 act.num=mess[3];
                 *(actions+mess[1]*2+1)=act;
@@ -105,7 +123,7 @@ void* action_request(void* args){
         }
         else{
             pthread_mutex_lock(mutex);
-            if((*(actions+mess[1]*2+1)).code==-1 || (*(actions+mess[1]*2)).num<mess[3] || ((*(actions+mess[1]*2)).num>60000 && mess[3]<1000)){
+            if((*(actions+id_joueur*2)).code==-1 || (*(actions+id_joueur*2)).num<mess[3] || ((*(actions+id_joueur*2)).num>60000 && mess[3]<1000)){
                 act.code=mess[4];
                 act.num=mess[3];
                 *(actions+mess[1]*2)=act;
@@ -121,12 +139,13 @@ void* action_request(void* args){
     return NULL;
 }
 
-void* game_solo(void* args){
+void* game_serv(void* args){
 
     struct game_args* mes_args = (struct game_args*)(args);
 
-    struct board* plateau = malloc(sizeof(board));
-    struct joueur* joueurs = setup_board(plateau);
+    struct board* plateau = mes_args->plateau;
+    struct joueur* joueurs = mes_args->joueurs;
+    bool is_partie_equipe = mes_args->is_partie_equipe;
     
     struct board* delay_board = malloc(sizeof(board));
     memcpy(delay_board, plateau, sizeof(board));
@@ -143,11 +162,25 @@ void* game_solo(void* args){
         for(int i = 0; i<4; i++){//verifier si tous les joueurs sont KO
             if((*(joueurs+i)).status==-1) nb_morts++;
         }
-        if(nb_morts>=3){//MUTEX
-            pthread_mutex_lock(mes_args->mutex);
-            *(mes_args->inGame)=false;
-            pthread_mutex_unlock(mes_args->mutex);
-            break;
+
+        if(is_partie_equipe){
+            if(nb_morts>=2) {
+                if((( (*(joueurs+0)).status==-1 ) && ( (*(joueurs+1)).status==-1 ))
+                   || (( (*(joueurs+2)).status==-1 ) && ( (*(joueurs+3)).status==-1 ))) {
+                    pthread_mutex_lock(mes_args->mutex);
+                    *(mes_args->inGame)=false;
+                    pthread_mutex_unlock(mes_args->mutex);
+                    break; 
+                }
+            }
+        }
+        else {
+            if(nb_morts>=3){
+                pthread_mutex_lock(mes_args->mutex);
+                *(mes_args->inGame)=false;
+                pthread_mutex_unlock(mes_args->mutex);
+                break;
+            }
         }
         current_time=clock();
         int freq_time_diff = (int)(current_time - time_at_freq) / CLOCKS_PER_SEC *1000;
@@ -156,27 +189,35 @@ void* game_solo(void* args){
         if(freq_time_diff>=FREQ){
             //enlever zone de danger
             update_dangerzone(delay_board);
+            
             //update les bombes
             for(int i=0; i<4; i++){
+                pthread_mutex_lock(mes_args->mutex);
                 update_bomb_player((joueurs+i), delay_board, freq_time_diff);
+                pthread_mutex_unlock(mes_args->mutex);
             }
+
             //est ce que des gens sont morts
             for(int i=0; i<4; i++){
+                pthread_mutex_lock(mes_args->mutex);
                 playerDead((joueurs+i), delay_board);
+                pthread_mutex_unlock(mes_args->mutex);
             }
+
             //traiter les derniere demandes des joueurs
             for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
+                    pthread_mutex_lock(mes_args->mutex);
                     if((*(joueurs+i)).status!=-1){
-                        pthread_mutex_lock(mes_args->mutex);
-                        if((*(actions+i+j)).code!=-1){
-                            perform_action(delay_board, (joueurs+i), *(actions+i+j));
-                            (actions+i+j)->code=-1;
+                        if((*(actions+i*2+j)).code!=-1){
+                            perform_action(delay_board, (joueurs+i), *(actions+i*2+j));
+                            (actions+i*2+j)->code=-1;
                         }
-                        pthread_mutex_unlock(mes_args->mutex);
                     }
+                    pthread_mutex_unlock(mes_args->mutex);
                 }
             }
+
             //send partial board
             int* nb = malloc(sizeof(int));
             *nb = -1;
@@ -605,10 +646,16 @@ int main(int argc, char** argv) {
                 
                 pthread_mutex_t *mutex;
                 mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
-                pthread_mutex_init(mutex, NULL);
+                if(pthread_mutex_init(mutex, NULL)!=0){
+                    perror("Initialisation de mutex");
+                    exit(EXIT_FAILURE);
+                }
                 pthread_mutex_t *mutex_tchat;
                 mutex_tchat = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
-                pthread_mutex_init(mutex_tchat, NULL);
+                if(pthread_mutex_init(mutex_tchat, NULL)!=0) {
+                    perror("Initialisation de mutex_tchat");
+                    exit(EXIT_FAILURE);
+                }
                 int* nb_fini = malloc(sizeof(int));
                 *nb_fini = 0;
                 for(size_t i = 0; i<4; ++i) {
@@ -633,6 +680,10 @@ int main(int argc, char** argv) {
                         continue;
                     }
                 }
+
+                struct board* plateau = malloc(sizeof(board));
+                struct joueur* joueurs = setup_board(plateau);
+
                 pthread_t thread;
 
                 struct game_args *partie_args = malloc(sizeof(struct game_args));
@@ -641,13 +692,15 @@ int main(int argc, char** argv) {
                 partie_args->addr_mdiff = sock_adresse_mdiff_solo;
                 partie_args->inGame = is_solo_en_cours;
                 partie_args->mutex = mutex;
+                partie_args->joueurs = joueurs;
+                partie_args->plateau = plateau;
                 action* actions = malloc(sizeof(action)*8);
                 for(int i =0; i<8; i++){
                     (*(actions+i)).code=-1;
                 }
                 partie_args->actions = actions;
 
-                if(pthread_create(&thread, NULL, game_solo, (void *)partie_args)){
+                if(pthread_create(&thread, NULL, game_serv, (void *)partie_args)){
                     perror("pthread_create");
                     continue;
                 }
@@ -660,6 +713,7 @@ int main(int argc, char** argv) {
                 req_args->partie_en_cours = is_solo_en_cours;
                 req_args->mutex = mutex;
                 req_args->actions = actions;
+                req_args->joueurs = joueurs;
                 if(pthread_create(&thread2, NULL, action_request, (void *)req_args)){
                     perror("pthread_create");
                     continue;
@@ -668,17 +722,79 @@ int main(int argc, char** argv) {
         }
         else if(codereq==4) {
             if(nbj_ekip==4) {
+                pthread_mutex_t *mutex;
+                mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+                if(pthread_mutex_init(mutex, NULL)!=0){
+                    perror("Initialisation de mutex");
+                    exit(EXIT_FAILURE);
+                }
+                pthread_mutex_t *mutex_tchat;
+                mutex_tchat = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+                if(pthread_mutex_init(mutex_tchat, NULL)!=0) {
+                    perror("Initialisation de mutex_tchat");
+                    exit(EXIT_FAILURE);
+                }
+                int* nb_fini = malloc(sizeof(int));
+                *nb_fini = 0;
                 for(size_t i = 0; i<4; ++i) {
                     pthread_t thread;
-                    struct tcp_thread_args mes_args = {
-                        .partie = {partie_equipe[0], partie_equipe[1], partie_equipe[2], partie_equipe[3]},
-                        .id_joueur = i,
-                        .partie_en_cours = is_equipe_en_cours
-                    };
-                    if(pthread_create(&thread, NULL, communication_tcp, (void *)&mes_args)){
+                    struct tcp_thread_args *mes_args = malloc(sizeof(struct tcp_thread_args));
+                    if (mes_args == NULL) {
+                        perror("Malloc failed for mes_args");
+                        exit(EXIT_FAILURE);
+                    }
+                    for (int i = 0; i < 4; i++) {
+                        mes_args->partie[i] = partie_equipe[i];
+                    }
+                    mes_args->id_joueur = i;
+                    mes_args->id_joueur = i;
+                    mes_args->partie_en_cours = is_equipe_en_cours;
+                    mes_args->mutex = mutex;
+                    mes_args->mutex_tchat = mutex_tchat;
+                    mes_args->nb_fini = nb_fini;
+                
+                    if(pthread_create(&thread, NULL, communication_tcp, (void *)mes_args)){
                         perror("pthread_create");
                         continue;
                     }
+                }
+
+                struct board* plateau = malloc(sizeof(board));
+                struct joueur* joueurs = setup_board(plateau);
+
+                pthread_t thread;
+
+                struct game_args *partie_args = malloc(sizeof(struct game_args));
+                
+                partie_args->socket_mdiff = sock_mdiff_equipe;
+                partie_args->addr_mdiff = sock_adresse_mdiff_equipe;
+                partie_args->inGame = is_equipe_en_cours;
+                partie_args->mutex = mutex;
+                partie_args->joueurs = joueurs;
+                partie_args->plateau = plateau;
+                action* actions = malloc(sizeof(action)*8);
+                for(int i =0; i<8; i++){
+                    (*(actions+i)).code=-1;
+                }
+                partie_args->actions = actions;
+
+                if(pthread_create(&thread, NULL, game_serv, (void *)partie_args)){
+                    perror("pthread_create");
+                    continue;
+                }
+
+                //thread reception données
+                pthread_t thread2;
+                struct recv_args *req_args = malloc(sizeof(struct game_args));
+                
+                req_args->sock_udp = sock_udp_equipe;
+                req_args->partie_en_cours = is_equipe_en_cours;
+                req_args->mutex = mutex;
+                req_args->actions = actions;
+                req_args->joueurs = joueurs;
+                if(pthread_create(&thread2, NULL, action_request, (void *)req_args)){
+                    perror("pthread_create");
+                    continue;
                 }
             }
         }
