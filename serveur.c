@@ -89,7 +89,6 @@ void* action_request(void* args){
             clock_t now = clock();
             int seconds_afk = (now-last_act) / CLOCKS_PER_SEC;
             if(seconds_afk>=60) {
-                fprintf(stderr, "VOUS ETES MORT \n");
                 joueurs[i].status = -1;
             }
         }
@@ -130,12 +129,14 @@ void* action_request(void* args){
             }
             pthread_mutex_unlock(mutex);
         }
+        fprintf(stderr, "AFFICHAGE 2222 (ligne 132)\n");
         free(mess);
-        
+        fprintf(stderr, "AFFICHAGE 3333 (ligne 134)\n");
     }
     close(sock_udp);
-    free(actions);
-    free(mes_args);
+    fprintf(stderr, "AFFICHAGE 4444 (ligne 137)\n");
+    //free(mes_args);
+    fprintf(stderr, "AFFICHAGE 5555 (ligne 139)\n");
     return NULL;
 }
 
@@ -148,7 +149,10 @@ void* game_serv(void* args){
     bool is_partie_equipe = mes_args->is_partie_equipe;
     
     struct board* delay_board = malloc(sizeof(board));
-    memcpy(delay_board, plateau, sizeof(board));
+    delay_board->grid = malloc(plateau->h*plateau->w);
+    memcpy(delay_board->grid, plateau->grid, plateau->h*plateau->w);
+    delay_board->h=plateau->h;
+    delay_board->w=plateau->w;
     //actions des joueurs
     //le dernier mouvement demandé par le joueur id est stocké à actions[id*2] et sa derniere demande de bombe à actions[id*2+1]
     struct action* actions = mes_args->actions;
@@ -203,7 +207,7 @@ void* game_serv(void* args){
                 playerDead((joueurs+i), delay_board);
                 pthread_mutex_unlock(mes_args->mutex);
             }
-
+            
             //traiter les derniere demandes des joueurs
             for(int i=0; i<4; i++){
                 for(int j = 0; j<2; j++){
@@ -217,7 +221,7 @@ void* game_serv(void* args){
                     pthread_mutex_unlock(mes_args->mutex);
                 }
             }
-
+            
             //send partial board
             int* nb = malloc(sizeof(int));
             *nb = -1;
@@ -233,9 +237,8 @@ void* game_serv(void* args){
             free(changes);
             free(message);
             free(nb);
-
             //plateau = delayboard
-            memcpy(plateau, delay_board, sizeof(board));
+            memcpy(plateau->grid,delay_board->grid, plateau->h*plateau->w);
 
             time_at_freq= clock();
         }
@@ -255,14 +258,17 @@ void* game_serv(void* args){
             free(message);
             time_at_sec = clock();
         }
-
-        
     }
+    
     //free
-    free(mes_args);
+    free(joueurs);
+    free(actions);
     free_board(plateau);
     free_board(delay_board);
-    free(joueurs); 
+    free(delay_board);
+    free(plateau);
+    free(mes_args);
+    fprintf(stderr, "AFFICHAGE 11111\n");
 
     return NULL;
 }
@@ -359,25 +365,33 @@ void *communication_tcp(void *args) {
         }
         env+=envoye;
     }
+    fprintf(stderr, "AFFICHAGE 6666 (ligne 368)\n");
     free(buf);
+    fprintf(stderr, "AFFICHAGE 7777 (ligne 370)\n");
     pthread_mutex_unlock(mutex_tchat);
-
+    fprintf(stderr, "AFFICHAGE 8888 (ligne 372)\n");
     free(partie);
-
+    fprintf(stderr, "AFFICHAGE 9999 (ligne 374)\n");
     pthread_mutex_lock(mutex_tchat);
     *(nb_fini)+=1;
     if(*nb_fini==4){
         pthread_mutex_destroy(mutex);
+        fprintf(stderr, "AFFICHAGE 10101010 (ligne 379)\n");
         free(mutex);
+        fprintf(stderr, "AFFICHAGE ONZE (ligne 381)\n");
         pthread_mutex_destroy(mutex_tchat);
+        fprintf(stderr, "AFFICHAGE 121212 (ligne 383)\n");
         free(mutex_tchat);
+        fprintf(stderr, "AFFICHAGE 131313 (ligne 385)\n");
         free(nb_fini);    
+        fprintf(stderr, "AFFICHAGE 141414 (ligne 387)\n");
         free(partie_en_cours);
+        fprintf(stderr, "AFFICHAGE 151515 (ligne 389)\n");
     }
     pthread_mutex_unlock(mutex_tchat);
-
+    fprintf(stderr, "AFFICHAGE 161616 (ligne 392)\n");
     free(mes_args);
-    
+    fprintf(stderr, "AFFICHAGE 171717 (ligne 394)\n");
 
     return NULL;
 }
@@ -684,7 +698,7 @@ int main(int argc, char** argv) {
                 struct board* plateau = malloc(sizeof(board));
                 struct joueur* joueurs = setup_board(plateau);
 
-                pthread_t thread;
+                pthread_t thread1;
 
                 struct game_args *partie_args = malloc(sizeof(struct game_args));
                 
@@ -700,7 +714,7 @@ int main(int argc, char** argv) {
                 }
                 partie_args->actions = actions;
 
-                if(pthread_create(&thread, NULL, game_serv, (void *)partie_args)){
+                if(pthread_create(&thread1, NULL, game_serv, (void *)partie_args)){
                     perror("pthread_create");
                     continue;
                 }
@@ -762,7 +776,7 @@ int main(int argc, char** argv) {
                 struct board* plateau = malloc(sizeof(board));
                 struct joueur* joueurs = setup_board(plateau);
 
-                pthread_t thread;
+                pthread_t thread1;
 
                 struct game_args *partie_args = malloc(sizeof(struct game_args));
                 
@@ -778,7 +792,7 @@ int main(int argc, char** argv) {
                 }
                 partie_args->actions = actions;
 
-                if(pthread_create(&thread, NULL, game_serv, (void *)partie_args)){
+                if(pthread_create(&thread1, NULL, game_serv, (void *)partie_args)){
                     perror("pthread_create");
                     continue;
                 }
