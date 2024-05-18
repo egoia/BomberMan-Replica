@@ -1,11 +1,17 @@
 #ifndef TYPES_H  
 #define TYPES_H
 #include <time.h>
-
+#define MAX_MESSAGE_LENGTH 256
 #define TEXT_SIZE 255
+#define MAX_MESSAGES 100
+
 
 typedef enum ACTION { NONE, UP, DOWN, LEFT, RIGHT, DROP_BOMB,CANCEL, QUIT } ACTION;
 
+typedef struct {
+    char messages[MAX_MESSAGES][MAX_MESSAGE_LENGTH];
+    int message_count;
+} Chat;
 typedef struct action {
     int num;
     int code;

@@ -18,7 +18,7 @@
 #define PORT 4242
 #define ADDR "localhost"
 #define PREF_MULTICAST_ADDR "ff12::"
-#define FREQ 20
+#define FREQ 10
 
 struct tcp_thread_args {
     int partie[4];
@@ -185,7 +185,7 @@ void* game_serv(void* args){
         current_time=clock();
         int freq_time_diff = (int)(current_time - time_at_freq) / CLOCKS_PER_SEC *1000;
         int sec_time_diff = (int)(current_time - time_at_sec) / CLOCKS_PER_SEC *1000;
-
+        
         if(freq_time_diff>=FREQ){
             //enlever zone de danger
             update_dangerzone(delay_board);
@@ -286,9 +286,9 @@ void *communication_tcp(void *args) {
         pthread_mutex_unlock(mutex);
         char* buf = malloc(3);
         int recu = 0;
-        while(recu!=3) {
+        while(recu<3) {
             pthread_mutex_lock(mutex_tchat);
-            int rcv = recv(sock, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT);
+            int rcv = recv(sock, buf+recu, 3-recu, MSG_DONTWAIT);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
                 if(errno == EAGAIN || errno == EWOULDBLOCK) {
@@ -313,30 +313,36 @@ void *communication_tcp(void *args) {
         int len = msg_deformate[3];
         char* buf2 = malloc(len);
         recu = 0;
+
         while(recu!=len) {
             pthread_mutex_lock(mutex_tchat);
-            int rcv = recv(sock, buf2+recu, sizeof(buf2)-recu, 0);
+            int rcv = recv(sock, buf2+recu, len-recu, 0);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
                 perror("erreur recv tchat ");
                 continue;
             }
+
             recu+=rcv;
         }
-
+        fprintf(stderr,"chat bien recu %s %d\n",buf2,len);
+         
         char* message = format_tchat(msg_deformate[0], msg_deformate[1], msg_deformate[2], len, buf2);
         free(buf2);
         for(size_t i = 0; i<4; ++i) {
             if (i!=id) {
                 int env = 0;
                 pthread_mutex_lock(mutex_tchat);
-                while(env<len) {
-                    int envoye = send(partie[i], message+env, sizeof(message)-env, 0);
+                while(env<len+3) {
+
+                    int envoye = send(partie[i], message+env,(len+3)-env, 0);
                     if (envoye < 0) {
                         perror("erreur send");
                         continue;
                     }
                     env+=envoye;
+                    fprintf(stderr,"chat bien envoyé au joueur %ld %d\n",i,env);
+
                 }
                 pthread_mutex_unlock(mutex_tchat);
             }
@@ -352,7 +358,7 @@ void *communication_tcp(void *args) {
     char* buf = format_entete(15,id,eq);
     pthread_mutex_lock(mutex_tchat);
     while(env<2) {//MUTEX
-        int envoye = send(sock, buf+env, sizeof(buf)-env, 0);
+        int envoye = send(sock, buf+env, 2-env, 0);
         if (envoye < 0) {
             perror("erreur send");
             continue;
