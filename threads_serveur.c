@@ -1,0 +1,422 @@
+#include "threads_serveur.h"
+
+case_t* changements(board* old, board* new, int* nb){
+    size_t taille = 0;
+    for(int x = 0; x<old->w; x++){
+        for(int y = 0; y<old->h; y++){
+            if(get_grid(old,x,y)!=get_grid(new,x,y)){
+                taille++;
+            }
+        }
+    }
+    struct case_t* first_tab = malloc(taille*sizeof(case_t));
+    int cpt = 0;
+    for(int x = 0; x<old->w; x++){
+        for(int y = 0; y<old->h; y++){
+            if(get_grid(old,x,y)!=get_grid(new,x,y)){
+                (*(first_tab+cpt)).position.x=x;
+                (*(first_tab+cpt)).position.y=y;
+                (*(first_tab+cpt)).valeur=get_grid(new,x,y);
+                cpt++;
+            }
+        }
+    }
+    *(nb) = taille;
+    return first_tab;
+}
+
+void* start_game(void* args){
+    struct start_game_args* mes_args = (struct start_game_args*)(args);
+    int* partie = mes_args->partie;
+    int sock_udp = mes_args->sock_udp;
+    int sock_mdiff = mes_args->sock_mdiff;
+    struct sockaddr_in6 sock_adresse_mdiff=mes_args->sock_adresse_mdiff;
+    bool is_equipe = mes_args->is_equipe;
+
+    pthread_t les_threads[6];
+
+    bool* is_enCours = malloc(sizeof(bool));
+    *is_enCours = true;
+    
+    pthread_mutex_t *mutex;
+    mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+    if(pthread_mutex_init(mutex, NULL)!=0){
+        perror("Initialisation de mutex");
+        exit(EXIT_FAILURE);
+    }
+    
+    pthread_mutex_t *mutex_tchat;
+    mutex_tchat = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+    if(pthread_mutex_init(mutex_tchat, NULL)!=0) {
+        perror("Initialisation de mutex_tchat");
+        exit(EXIT_FAILURE);
+    }
+    
+    struct tcp_thread_args *mes_args_tcp = malloc(sizeof(struct tcp_thread_args)*4);
+    if (mes_args_tcp == NULL) {
+            perror("Malloc failed for mes_args");
+            exit(EXIT_FAILURE);
+    }
+    
+    for(size_t i = 0; i<4; ++i) {
+        (mes_args_tcp+i)->partie = partie;
+        (mes_args_tcp+i)->id_joueur = i;
+        (mes_args_tcp+i)->partie_en_cours = is_enCours;
+        (mes_args_tcp+i)->mutex = mutex;
+        (mes_args_tcp+i)->mutex_tchat = mutex_tchat;
+        if(pthread_create(&les_threads[i], NULL, communication_tcp, (void *)(mes_args_tcp+i))){
+            perror("pthread_create");
+            exit(EXIT_FAILURE);
+        }
+    }
+    
+    struct board* plateau = malloc(sizeof(board));
+    struct joueur* joueurs = setup_board(plateau);
+
+    struct game_args *partie_args = malloc(sizeof(struct game_args));
+    
+    partie_args->socket_mdiff = sock_mdiff;
+    partie_args->addr_mdiff = sock_adresse_mdiff;
+    partie_args->inGame = is_enCours;
+    partie_args->mutex = mutex;
+    partie_args->joueurs = joueurs;
+    partie_args->plateau = plateau;
+    partie_args->is_partie_equipe=is_equipe;
+    action* actions = malloc(sizeof(action)*8);
+    for(int i =0; i<8; i++){
+        (*(actions+i)).code=-1;
+    }
+    partie_args->actions = actions;
+
+    if(pthread_create(&les_threads[4], NULL, game_serv, (void *)partie_args)){
+        perror("pthread_create");
+        exit(EXIT_FAILURE);
+    }
+
+    //thread reception données
+    struct recv_args *req_args = malloc(sizeof(struct recv_args));
+    
+    req_args->sock_udp = sock_udp;
+    req_args->partie_en_cours = is_enCours;
+    req_args->mutex = mutex;
+    req_args->actions = actions;
+    req_args->joueurs = joueurs;
+    if(pthread_create(&les_threads[5], NULL, action_request, (void *)req_args)){
+        perror("pthread_create");
+        exit(EXIT_FAILURE);
+    }
+
+    for (int i = 0; i < 6; ++i) {
+        pthread_join(les_threads[i], NULL);
+    }
+
+    free(is_enCours);
+    free(mutex);
+    free(mutex_tchat);
+    free(partie);
+    free(mes_args);
+    free_board(plateau);
+    free(plateau);
+    free(joueurs);
+    free(actions);
+    free(partie_args);
+    free(req_args);
+    free(mes_args);
+
+    return NULL;
+
+}
+
+void* action_request(void* args){
+
+    struct recv_args* mes_args = (struct recv_args*)(args);
+    action* actions = mes_args->actions;
+    int sock_udp = mes_args->sock_udp;
+    pthread_mutex_t* mutex = mes_args->mutex;
+    bool* partie_en_cours = mes_args->partie_en_cours;
+    joueur* joueurs = mes_args->joueurs;
+
+    while(1){
+
+        for(size_t i = 0; i<4; ++i) {
+            clock_t last_act = joueurs[i].afk;
+            clock_t now = clock();
+            int seconds_afk = (now-last_act) / CLOCKS_PER_SEC;
+            if(seconds_afk>=60) {
+                joueurs[i].status = -1;
+            }
+        }
+
+        pthread_mutex_lock(mutex);
+        if(!(*partie_en_cours))break;
+        pthread_mutex_unlock(mutex);
+        //recevoir les demandes des joueurs
+        char buf[4];
+        int rcv = recvfrom(sock_udp, buf, sizeof(buf), MSG_DONTWAIT,NULL,NULL);
+        if (rcv < 0) {
+            if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                // il n'y a rien a lire
+                continue;
+            }
+            perror("erreur recv demandes d'action");
+            continue;
+        }
+        int* mess = deformat_action(buf);
+        int id_joueur = mess[1];
+        joueurs[id_joueur].afk = clock();
+        action act;
+        if(mess[4]==4){
+            pthread_mutex_lock(mutex);
+            if((*(actions+id_joueur*2+1)).code==-1 || (*(actions+id_joueur*2+1)).num<mess[3] || ((*(actions+id_joueur*2+1)).num>60000 && mess[3]<1000)){
+                act.code=4;
+                act.num=mess[3];
+                *(actions+mess[1]*2+1)=act;
+            }
+            pthread_mutex_unlock(mutex);
+        }
+        else{
+            pthread_mutex_lock(mutex);
+            if((*(actions+id_joueur*2)).code==-1 || (*(actions+id_joueur*2)).num<mess[3] || ((*(actions+id_joueur*2)).num>60000 && mess[3]<1000)){
+                act.code=mess[4];
+                act.num=mess[3];
+                *(actions+mess[1]*2)=act;
+            }
+            pthread_mutex_unlock(mutex);
+        }
+        fprintf(stderr, "AFFICHAGE 2222 (ligne 132)\n");
+        free(mess);
+        fprintf(stderr, "AFFICHAGE 3333 (ligne 134)\n");
+    }
+    close(sock_udp);
+    return NULL;
+}
+
+void *communication_tcp(void *args) {
+
+    struct tcp_thread_args *mes_args = (struct tcp_thread_args *)args;
+    int* partie = mes_args->partie;
+    int id = mes_args->id_joueur;
+    int sock = mes_args->partie[id];
+    bool* partie_en_cours = mes_args->partie_en_cours;
+    pthread_mutex_t* mutex = mes_args->mutex;
+    pthread_mutex_t* mutex_tchat = mes_args->mutex_tchat;
+    
+    while(1) {
+        pthread_mutex_lock(mutex);
+        if(!*partie_en_cours){
+            break;
+        }
+        pthread_mutex_unlock(mutex);
+        char* buf = malloc(3);
+        int recu = 0;
+        while(recu!=3) {
+            pthread_mutex_lock(mutex_tchat);
+            int rcv = recv(sock, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT);
+            pthread_mutex_unlock(mutex_tchat);
+            if (rcv < 0) {
+                if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                    // il n'y a rien a lire
+                    break;
+                }
+                perror("erreur recv tchat entete");
+                break;
+            }
+            else if(rcv==0){//au cas ou ya pas de message
+                break;
+            }
+            recu+=rcv;
+        }
+        if(recu==0){
+            continue;
+        }
+
+
+        int* msg_deformate = deformat_entete_tchat(buf);
+        free(buf);
+        int len = msg_deformate[3];
+        char* buf2 = malloc(len);
+        recu = 0;
+        while(recu!=len) {
+            pthread_mutex_lock(mutex_tchat);
+            int rcv = recv(sock, buf2+recu, sizeof(buf2)-recu, 0);
+            pthread_mutex_unlock(mutex_tchat);
+            if (rcv < 0) {
+                perror("erreur recv tchat ");
+                continue;
+            }
+            recu+=rcv;
+        }
+
+        char* message = format_tchat(msg_deformate[0], msg_deformate[1], msg_deformate[2], len, buf2);
+        free(buf2);
+        for(size_t i = 0; i<4; ++i) {
+            if (i!=id) {
+                int env = 0;
+                pthread_mutex_lock(mutex_tchat);
+                while(env<len) {
+                    int envoye = send(partie[i], message+env, sizeof(message)-env, 0);
+                    if (envoye < 0) {
+                        perror("erreur send");
+                        continue;
+                    }
+                    env+=envoye;
+                }
+                pthread_mutex_unlock(mutex_tchat);
+            }
+        }               
+        
+        free(message);
+        free(msg_deformate);
+    }
+
+    // on envoie le msg "partie terminée" formaté au client
+    int env = 0;
+    int eq = (id>1) ? 1 : 0;
+    char* buf = format_entete(15,id,eq);
+    pthread_mutex_lock(mutex_tchat);
+    while(env<2) {//MUTEX
+        int envoye = send(sock, buf+env, sizeof(buf)-env, 0);
+        if (envoye < 0) {
+            perror("erreur send");
+            continue;
+        }
+        env+=envoye;
+    }
+    fprintf(stderr, "AFFICHAGE 6666 (ligne 368)\n");
+    free(buf);
+    fprintf(stderr, "AFFICHAGE 7777 (ligne 370)\n");
+    pthread_mutex_unlock(mutex_tchat);
+    fprintf(stderr, "AFFICHAGE 8888 (ligne 372)\n");
+    fprintf(stderr, "AFFICHAGE 9999 (ligne 374)\n");
+    fprintf(stderr, "AFFICHAGE 161616 (ligne 392)\n");
+    fprintf(stderr, "AFFICHAGE 171717 (ligne 394)\n");
+
+    return NULL;
+}
+
+void* game_serv(void* args){
+
+    struct game_args* mes_args = (struct game_args*)(args);
+
+    struct board* plateau = mes_args->plateau;
+    struct joueur* joueurs = mes_args->joueurs;
+    bool is_partie_equipe = mes_args->is_partie_equipe;
+    
+    struct board* delay_board = malloc(sizeof(board));
+    delay_board->grid = malloc(plateau->h*plateau->w);
+    memcpy(delay_board->grid, plateau->grid, plateau->h*plateau->w);
+    delay_board->h=plateau->h;
+    delay_board->w=plateau->w;
+    //actions des joueurs
+    //le dernier mouvement demandé par le joueur id est stocké à actions[id*2] et sa derniere demande de bombe à actions[id*2+1]
+    struct action* actions = mes_args->actions;
+    clock_t current_time;
+    clock_t time_at_freq=clock();
+    clock_t time_at_sec=clock()-CLOCKS_PER_SEC; // soustraction pour que la boucle envoie le plateau entier dès la première itération
+    int num = 0;
+
+    while(1){
+        int nb_morts=0;
+        for(int i = 0; i<4; i++){//verifier si tous les joueurs sont KO
+            if((*(joueurs+i)).status==-1) nb_morts++;
+        }
+
+        if(is_partie_equipe){
+            if(nb_morts>=2) {
+                if((( (*(joueurs+0)).status==-1 ) && ( (*(joueurs+1)).status==-1 ))
+                   || (( (*(joueurs+2)).status==-1 ) && ( (*(joueurs+3)).status==-1 ))) {
+                    pthread_mutex_lock(mes_args->mutex);
+                    *(mes_args->inGame)=false;
+                    pthread_mutex_unlock(mes_args->mutex);
+                    break; 
+                }
+            }
+        }
+        else {
+            if(nb_morts>=3){
+                pthread_mutex_lock(mes_args->mutex);
+                *(mes_args->inGame)=false;
+                pthread_mutex_unlock(mes_args->mutex);
+                break;
+            }
+        }
+        current_time=clock();
+        int freq_time_diff = (int)(current_time - time_at_freq) / CLOCKS_PER_SEC *1000;
+        int sec_time_diff = (int)(current_time - time_at_sec) / CLOCKS_PER_SEC *1000;
+
+        if(freq_time_diff>=FREQ){
+            //enlever zone de danger
+            update_dangerzone(delay_board);
+            
+            //update les bombes
+            for(int i=0; i<4; i++){
+                pthread_mutex_lock(mes_args->mutex);
+                update_bomb_player((joueurs+i), delay_board, freq_time_diff);
+                pthread_mutex_unlock(mes_args->mutex);
+            }
+
+            //est ce que des gens sont morts
+            for(int i=0; i<4; i++){
+                pthread_mutex_lock(mes_args->mutex);
+                playerDead((joueurs+i), delay_board);
+                pthread_mutex_unlock(mes_args->mutex);
+            }
+            
+            //traiter les derniere demandes des joueurs
+            for(int i=0; i<4; i++){
+                for(int j = 0; j<2; j++){
+                    pthread_mutex_lock(mes_args->mutex);
+                    if((*(joueurs+i)).status!=-1){
+                        if((*(actions+i*2+j)).code!=-1){
+                            perform_action(delay_board, (joueurs+i), *(actions+i*2+j));
+                            (actions+i*2+j)->code=-1;
+                        }
+                    }
+                    pthread_mutex_unlock(mes_args->mutex);
+                }
+            }
+            
+            //send partial board
+            int* nb = malloc(sizeof(int));
+            *nb = -1;
+            case_t* changes = changements(plateau,delay_board,nb);
+            char* message = format_partialgrid(12,0,0,num,*nb,changes);
+            num = (num + 1)%65536;
+            int taille_partial_grid = 5+3*(*nb);
+            int envoye = sendto(mes_args->socket_mdiff, message, taille_partial_grid, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
+            if (envoye < 0) {
+                perror("erreur send partial grid");
+                break;
+            }
+            free(changes);
+            free(message);
+            free(nb);
+            //plateau = delayboard
+            memcpy(plateau->grid,delay_board->grid, plateau->h*plateau->w);
+
+            time_at_freq= clock();
+        }
+
+        if(sec_time_diff>=1000){
+            //send complete board
+            char* message = format_fullgrid(11,0,0,num,plateau);
+            num = (num + 1)%65536;
+            int taille = plateau->h*(plateau->w)+6;
+            
+            int envoye = sendto(mes_args->socket_mdiff, message, taille, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
+            if (envoye < 0) {
+                perror("erreur send fullgrid ");
+                break;
+            }
+
+            free(message);
+            time_at_sec = clock();
+        }
+    }
+    
+    //free
+    free_board(delay_board);
+    free(delay_board);
+
+    return NULL;
+}

@@ -7,7 +7,7 @@ CFLAGS = -Wall -g
 
 NCURSE=-lncurses
 CLIENT_SRCS =  formatage.c gameView.c gameUpdate.c board.c ClientUDP.c mainClient.c clientTCP.c
-SERVEUR_SRCS =  formatage.c gameView.c gameUpdate.c board.c serveur.c
+SERVEUR_SRCS =  formatage.c gameView.c gameUpdate.c board.c threads_serveur.c serveur.c
 
 
 #client: $(CLIENT_TARGET) 
