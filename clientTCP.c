@@ -22,7 +22,6 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
         }
         close(*sock);
     }
-    fprintf(stderr, "DEBUG1\n");
 
     if (p == NULL) {
         fprintf(stderr, "Aucune connexion valide trouvée.\n");
@@ -48,7 +47,6 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
       envoi+=env;
     }
     free(buf);
-    fprintf(stderr, "DEBUG22\n");
     
     // Réception des données
     char buf2[22];
@@ -65,7 +63,6 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
         }
         recu += rcv;
     }
-    fprintf(stderr, "DEBUG3\n");
 
     printf("Réception complète : %s\n", buf2);
     struct adresse_mdiff res = deformat_adress_mdiff(buf2);

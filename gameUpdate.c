@@ -124,16 +124,15 @@ bool perform_action(board* b, joueur* player, action a) {
 
     int xd = 0;
     int yd = 0;
-    fprintf(stderr, "j joueur id : %d\n", player->id);
     switch (a.code) {
         case 3:      
-            xd = -1; yd = 0; break;
+            xd = -1; break;
         case 1:
-            xd = 1; yd = 0; break;
+            xd = 1; break;
         case 0:
-            xd = 0; yd = -1; break;
+            yd = -1; break;
         case 2:
-            xd = 0; yd = 1; break;
+            yd = 1; break;
         case 4 :
         
         for (int i = 0; i < 2; i++) {
@@ -148,6 +147,13 @@ bool perform_action(board* b, joueur* player, action a) {
             }
         }   
             return true;
+        case 5 : 
+            int prev_code = a.code_action_precedente;
+            if(prev_code==0) yd = 1;
+            if(prev_code==1) xd = -1;
+            if(prev_code==2) yd = -1;
+            if(prev_code==3) xd = 1;
+            break;
         case -1:
             return false;
         default: break;

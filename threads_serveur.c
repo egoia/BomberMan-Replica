@@ -182,6 +182,13 @@ void* action_request(void* args){
             }
             pthread_mutex_unlock(mutex);
         }
+        else if(mess[4]==5){
+            pthread_mutex_lock(mutex);
+            if((*(actions+id_joueur*2)).code==-1 || (*(actions+id_joueur*2)).num<mess[3] || ((*(actions+id_joueur*2)).num>60000 && mess[3]<1000)){
+                (*(actions+id_joueur*2)).code = 5;
+            }
+            pthread_mutex_unlock(mutex);
+        }
         else{
             pthread_mutex_lock(mutex);
             if((*(actions+id_joueur*2)).code==-1 || (*(actions+id_joueur*2)).num<mess[3] || ((*(actions+id_joueur*2)).num>60000 && mess[3]<1000)){
@@ -270,7 +277,6 @@ void *communication_tcp(void *args) {
                             continue;
                         }
                         env+=envoye;
-                         fprintf(stderr,"env = %d\n",env);
                     }
                     pthread_mutex_unlock(mutex_tchat);
                 }
@@ -417,8 +423,10 @@ void* game_serv(void* args){
                 for(int j = 0; j<2; j++){
                     pthread_mutex_lock(mes_args->mutex);
                     if((*(joueurs+i)).status!=-1){
-                        if((*(actions+i*2+j)).code!=-1){
+                        int code = (*(actions+i*2+j)).code;
+                        if(code!=-1){
                             perform_action(delay_board, (joueurs+i), *(actions+i*2+j));
+                            (actions+i*2+j)->code_action_precedente=code;
                             (actions+i*2+j)->code=-1;
                         }
                     }

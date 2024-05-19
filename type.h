@@ -12,7 +12,9 @@ typedef struct {
     char messages[MAX_MESSAGES][MAX_MESSAGE_LENGTH];
     int message_count;
 } Chat;
+
 typedef struct action {
+    int code_action_precedente;
     int num;
     int code;
     /*0 pour un déplacement d'une case_t vers le nord,
