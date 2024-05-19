@@ -13,6 +13,38 @@ void update_input_line(line *send) {
     move(LINES - 2, 10 + send->cursor);
 }
 
+void afficher_joueurGagnant(int id) {
+    clear();
+
+    int rows, cols;
+    getmaxyx(stdscr, rows, cols);
+    char buf[50];
+    memset(buf,0,50);
+    sprintf(buf,"Le Joueur %d à gagné la partie !!",id);
+    int x = (cols - strlen(buf)) / 2;
+    int y = rows / 2;
+
+    mvprintw(y, x, "%s", buf);
+
+    refresh();
+}
+
+void afficher_EquipeGagnante(int id) {
+    clear();
+
+    int rows, cols;
+    getmaxyx(stdscr, rows, cols);
+    char buf[50];
+    memset(buf,0,50);
+    sprintf(buf,"L'équipe %d à gagné la partie !!",id);
+    int x = (cols - strlen(buf)) / 2;
+    int y = rows / 2;
+
+    mvprintw(y, x, "%s", buf);
+
+    refresh();
+}
+
 void refresh_game_affichage(board* b, line* send,Chat* chat/*,int equipe*/) {
     // Update grid
     int x,y;
@@ -79,7 +111,7 @@ void refresh_game_affichage(board* b, line* send,Chat* chat/*,int equipe*/) {
         mvaddch(y, 0, '|');
         mvaddch(y, b->w+1, '|');
     }
-    
+
     // Update chat text
     int chat_start = b->h + 3;
     int chat_lines = LINES - chat_start - 3;

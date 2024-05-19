@@ -16,6 +16,7 @@ struct chatRecv{
   int *sockTCP;
   bool *partie_en_cours;
   Chat * chat;
+  int equipe;
 }chatRecv;
 
 pthread_mutex_t verrou = PTHREAD_MUTEX_INITIALIZER;
@@ -37,6 +38,7 @@ void* thread_chat(void* arg){
       char* entete=malloc(3*sizeof(char));
       memset(entete,0,3);
     
+            fprintf(stderr,"attent message\n");
 
       while(recu<3){
         int rcv=recv(*sock,entete+recu,3-recu,0);
@@ -46,32 +48,47 @@ void* thread_chat(void* arg){
         }
         recu+=rcv;
       }
-               fprintf(stderr,"entet recu %d\n",recu);
-
       recu=0;
       
       int * enteteChat=deformat_entete_tchat(entete);
       int len=enteteChat[3];
-      for(int i =0 ;i<5;i++){
-        fprintf(stderr,"%d=%d",i,enteteChat[i]);  
-      }      
-      char* message=malloc(len*sizeof(char));
-      fprintf(stderr,"taille dans la boucle %d\n",len);
-      free(enteteChat);
-      memset(message,0,len);
-      while(recu<len){      
+      fprintf(stderr,"entete %d\n",enteteChat[0]);
+      if(enteteChat[0]==13||enteteChat[0]==14){   
+        char* message=malloc(len*sizeof(char));
+        free(enteteChat);
+        memset(message,0,len);
+        while(recu<len){      
 
-        int rcv=recv(*sock,message+recu,len-recu,0);
-        if (rcv < 0) {
-                perror("erreur recv tchat ");
-                continue;
+          int rcv=recv(*sock,message+recu,len-recu,0);
+          if (rcv < 0) {
+                  perror("erreur recv tchat ");
+                  continue;
+          }
+          recu+=rcv;
         }
-        recu+=rcv;
+        if(enteteChat[0]==13){
+          add_message(data->chat,message);
+        }
+        else{
+          if(entete[2]==data->equipe){
+            add_message(data->chat,message);
+          }
+        }
+        free(message);
+        free(entete);
       }
-      fprintf(stderr,"le message recu est %s taille %d\n",message,recu);
-      add_message(data->chat,message);
-      free(message);
-      free(entete);
+      else if(entete[0]==15){
+        *(data->partie_en_cours)=true;
+        afficher_joueurGagnant(entete[2]);
+        free(entete);
+      }
+      else if(entete[0]==16){
+        *(data->partie_en_cours)=true;
+        afficher_EquipeGagnante(entete[1]);
+        free(entete);
+      }
+  
+
       
   } 
   free(data->partie_en_cours);
@@ -101,7 +118,13 @@ int main(int argc, char* argv[])
     char* addresse=addr.adresse;
     int* entete=addr.entete;
 
+    joueur* player=malloc(sizeof(joueur));
 
+    pos p ;
+    p.x = 0; p.y = 0;
+    player->posJ=p;
+    player->id=entete[1];
+    player->eq=entete[2];
     board* b = malloc(sizeof(board));
     bool* partie_en_cours = malloc(sizeof(bool));
     *(partie_en_cours) = true;
@@ -116,6 +139,7 @@ int main(int argc, char* argv[])
     allChat->sockTCP=sock;
     allChat->partie_en_cours=partie_en_cours;
     allChat->chat=chat;
+    allChat->equipe=player->eq;
     if (pthread_create(&recvChat_thread, NULL, thread_chat, allChat) != 0) {
         perror("Thread creation failed");
         close(*sock);
@@ -126,13 +150,7 @@ int main(int argc, char* argv[])
         free(allChat);
         exit(EXIT_FAILURE);
     }
-    joueur* player=malloc(sizeof(joueur));
-
-    pos p ;
-    p.x = 0; p.y = 0;
-    player->posJ=p;
-    player->id=entete[1];
-    player->eq=entete[2];
+  
     int* sockMult=malloc(sizeof(int));
     struct sockaddr_in6 client_addr=connexion_multicast(portMdiff,addresse,sockMult);
     //connexion udp pour l'envoie de message
@@ -186,7 +204,9 @@ int main(int argc, char* argv[])
     connexion_udp(*sock,portUDP,addresse,player,textSend,codereq,partie_en_cours,&verrou,chat);
     
     refresh_game_affichage(b, textSend,chat);
-    
+    while(true){
+      
+    }
     socklen_t addr_len = sizeof(client_addr);
 
     //mise ajour de la grille
