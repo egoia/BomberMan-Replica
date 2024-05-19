@@ -15,11 +15,11 @@ typedef struct {
 typedef struct action {
     int num;
     int code;
-    /*0 pour un déplacement d’une case_t vers le nord,
-    1 pour un déplacement d’une case_t vers l’est,
+    /*0 pour un déplacement d'une case_t vers le nord,
+    1 pour un déplacement d’une case_t vers l'est,
     2 pour un déplacement d’une case_t vers le sud,
-    3 pour un déplacement d’une case_t vers l’ouest,
-    4 pour le dépôt d’une bombe,*/
+    3 pour un déplacement d’une case_t vers l'ouest,
+    4 pour le dépôt d'une bombe,*/
 }action;
 
 typedef struct pos {

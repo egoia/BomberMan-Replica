@@ -13,8 +13,6 @@
 #include "clientUDP.h"
 #include "chat.h"
 
-
-
 void *send_data(void *arg) {
     dataSend *data = (dataSend *)arg;
     int sock = data->sock_send;

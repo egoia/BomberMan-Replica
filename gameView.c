@@ -60,7 +60,7 @@ void afficher_EquipeGagnante(int id) {
 }
 
 void refresh_game_affichage(board* b, line* send,Chat* chat,int equipe) {
-    // Update grid
+    // maj grid
     int x,y;
     for (y = 0; y < b->h; y++) {
         for (x = 0; x < b->w; x++) {
@@ -126,7 +126,7 @@ void refresh_game_affichage(board* b, line* send,Chat* chat,int equipe) {
         mvaddch(y, b->w+1, '|');
     }
 
-    // Update chat text
+    // maj chat
     int chat_start = b->h + 3;
     int chat_lines = LINES - chat_start - 3;
     int start_message = (chat->message_count > chat_lines) ? chat->message_count - chat_lines : 0;
@@ -155,8 +155,8 @@ void init_View(){
     intrflush(stdscr, FALSE); /* No need to flush when intr key is pressed */
     keypad(stdscr, TRUE); /* Required in order to get events from keyboard */
     nodelay(stdscr, TRUE); /* Make getch non-blocking */
-     noecho(); /* Don't echo() while we do getch (we will manually print characters when relevant) */
-    curs_set(0); // Set the cursor to invisible
+    noecho(); /* Don't echo() while we do getch (we will manually print characters when relevant) */
+    curs_set(0); // curseur visible
     // Définir des paires de couleurs
     start_color(); // Activer les couleurs
     init_pair(1, COLOR_RED, COLOR_BLACK); // Joueur 1

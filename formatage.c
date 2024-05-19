@@ -8,11 +8,9 @@ char* format_entete(uint16_t code_req, uint16_t id, uint16_t eq){
     /*entete|=code_req; 
     entete|=(id<<13); 
     entete|=(eq<<15); */
-// 0001111111111111
-    entete|=(code_req<<3); // 1111 1111 1111 1000
-    // 0000 0000 0000 0011
-    entete|=(id<<1); // 0000 0000 0000 0110
-    entete|=(eq); // 0000 0000 0000 0001
+    entete|=(code_req<<3);
+    entete|=(id<<1); 
+    entete|=(eq); 
 
     entete = htons(entete);
     char* message = malloc(2);

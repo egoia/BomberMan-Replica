@@ -32,12 +32,6 @@ int new_mdiff(int port, char* address, struct sockaddr_in6* servaddr) {
     servaddr->sin6_family = AF_INET6;
     servaddr->sin6_port = htons(port);
     inet_pton(AF_INET6, address, &servaddr->sin6_addr);
-
-    /*int ifindex = if_nametoindex("eth0");
-    if(ifindex == 0) {
-        perror("if_nametoindex");
-    }*/
-
     int ifindex = 0;
     if(setsockopt(sock_fd, IPPROTO_IPV6, IPV6_MULTICAST_IF, &ifindex, sizeof(ifindex)))
         perror("erreur initialisation de l’interface locale");

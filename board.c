@@ -8,13 +8,13 @@
 #include "board.h"
 #define WIDTH 16
 #define HEIGHT 16
+
+
 struct joueur* setup_board(board* board) {
-    /*int lines; int columns;
-    getmaxyx(stdscr,lines,columns);*/
-    board->h = HEIGHT; // 2 rows reserved for border, 1 row for chat
-    board->w =  WIDTH; // 2 columns reserved for border
+    board->h = HEIGHT; // 2 lignes pour la bordure 1 pour le chat
+    board->w =  WIDTH; // 2 colonnes pour bordure
     board->grid = calloc((board->w)*(board->h),sizeof(char));
-    srand(time(NULL)); // Initialise le générateur de nombres aléatoires
+    srand(time(NULL)); // Initialise le generateur de nombres aléatoires
     for(int i =0;i<board->w;i++){
         for(int j =0;j<board->h;j++){
             int random_number = rand() % 10;

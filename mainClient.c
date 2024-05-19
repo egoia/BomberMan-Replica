@@ -76,10 +76,7 @@ void* thread_chat(void* arg){
         *(data->partie_en_cours)=false;
         afficher_EquipeGagnante(entete[2]);
         free(entete);
-      }
-  
-
-      
+      }  
   } 
   free(data->partie_en_cours);
   free(data->chat);
@@ -101,7 +98,6 @@ int main(int argc, char* argv[])
     int* sock = malloc(sizeof(int));
     //Connexion TCP
     struct adresse_mdiff addr=socket_client(port,hostname,codereq,sock);
-    fprintf(stderr, "DEBUG2\n");
 
     
     int portUDP=addr.portUDP;
@@ -145,10 +141,8 @@ int main(int argc, char* argv[])
   
     int* sockMult=malloc(sizeof(int));
     struct sockaddr_in6 client_addr=connexion_multicast(portMdiff,addresse,sockMult);
-    fprintf(stderr, "DEBUG3\n");
-    //connexion udp pour l'envoie de message
-
     
+    //connexion udp pour l'envoie de message
     // Envoi des données connexion reussi
     char* buf = format_entete(codereq+2, player->id,player->eq);
     int envoi = 0;
@@ -164,7 +158,7 @@ int main(int argc, char* argv[])
       }
       envoi+=env;
     }
-    //on attends de recevoir la première grille complète
+    //on attend de recevoir la première grille complète
 
     setup_board(b);
     int size = 6+(b->w)*(b->h);
@@ -202,7 +196,7 @@ int main(int argc, char* argv[])
     pthread_mutex_unlock(&verrou);
     socklen_t addr_len = sizeof(client_addr);
 
-    //mise ajour de la grille
+    //mise a jour de la grille
     while (true) {
         if(!(*(partie_en_cours))){
           break;
@@ -210,7 +204,6 @@ int main(int argc, char* argv[])
         memset(bufMessage, 0, size);
         int len = recvfrom(*sockMult, bufMessage, size, MSG_DONTWAIT , (struct sockaddr*)&client_addr, &addr_len);
         if (len < 0) {
-            //perror("recvfrom failed");
             continue;
         }
 
@@ -247,7 +240,7 @@ int main(int argc, char* argv[])
     }
     free_board(b);
     pthread_mutex_lock(&verrou);
-    curs_set(1); // Set the cursor to visible again
+    curs_set(1); // curseur visible
     endwin(); 
     pthread_mutex_unlock(&verrou);
   

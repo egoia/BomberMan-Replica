@@ -282,7 +282,6 @@ void *communication_tcp(void *args) {
             char* message = format_tchat(codereq, msg_deformate[1], msg_deformate[2], len, buf2);
             free(buf2);
             for(size_t i = msg_deformate[2]*2; i<msg_deformate[2]*2+2; ++i) {
-                fprintf(stderr, "envoyage\n");
                 int env = 0;
                 pthread_mutex_lock(mutex_tchat);
                 while(env<len+3) {
@@ -442,7 +441,6 @@ void* game_serv(void* args){
             free(changes);
             free(message);
             free(nb);
-            //plateau = delayboard
             memcpy(plateau->grid,delay_board->grid, plateau->h*plateau->w);
 
             time_at_freq= clock();

@@ -7,6 +7,7 @@
 #include "board.h"
 #include "gameUpdate.h"
 #define DETONATE_TIME 5000
+
 void explode_bomb(struct board* jeu,struct bombe* bombe);
 
 int action_valide(action a, board * b,joueur * j){
@@ -61,11 +62,11 @@ int action_valide(action a, board * b,joueur * j){
 int control(line* l) {
     int c;
     int prev_c = ERR;
-    // We consume all similar consecutive key presses
-    while ((c = getch()) != ERR) { // getch returns the first key press in the queue
+    
+    while ((c = getch()) != ERR) { 
 
         if (prev_c != ERR) {
-            ungetch(c); // put 'c' back in the queue
+            ungetch(c); 
             break;
         }
         prev_c = c;
@@ -82,10 +83,9 @@ int control(line* l) {
             a = 0; break;
         case KEY_DOWN:
             a = 2; break;
-        case '&':
+        case '*':
             a = 4; break;
-        case 'é':
-
+        case '&':
             a = 5; break;
         case 22:
             a = -1; break;
