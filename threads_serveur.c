@@ -257,6 +257,7 @@ void *communication_tcp(void *args) {
         if(msg_deformate[0]==7){
             int codereq = 13;
             char* message = format_tchat(codereq, msg_deformate[1], msg_deformate[2], len, buf2);
+
             free(buf2);
             for(size_t i = 0; i<4; ++i) {
                 if (i!=id) {
@@ -269,6 +270,7 @@ void *communication_tcp(void *args) {
                             continue;
                         }
                         env+=envoye;
+                         fprintf(stderr,"env = %d\n",env);
                     }
                     pthread_mutex_unlock(mutex_tchat);
                 }

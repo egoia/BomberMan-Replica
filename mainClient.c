@@ -37,9 +37,6 @@ void* thread_chat(void* arg){
       int recu = 0;
       char* entete=malloc(3*sizeof(char));
       memset(entete,0,3);
-    
-            fprintf(stderr,"attent message\n");
-
       while(recu<3){
         int rcv=recv(*sock,entete+recu,3-recu,0);
         if (rcv < 0) {
@@ -52,38 +49,45 @@ void* thread_chat(void* arg){
       
       int * enteteChat=deformat_entete_tchat(entete);
       int len=enteteChat[3];
-      fprintf(stderr,"entete %d\n",enteteChat[0]);
       if(enteteChat[0]==13||enteteChat[0]==14){   
         char* message=malloc(len*sizeof(char));
-        free(enteteChat);
         memset(message,0,len);
         while(recu<len){      
-
           int rcv=recv(*sock,message+recu,len-recu,0);
           if (rcv < 0) {
                   perror("erreur recv tchat ");
                   continue;
-          }
+          }       
           recu+=rcv;
         }
+        fprintf(stderr,"message %s\n",message);
         if(enteteChat[0]==13){
-          add_message(data->chat,message);
+              char buf[len+11];
+              memset(buf,0,len+11);
+              sprintf(buf,"Joueur %d : %s",enteteChat[2],message);
+              add_message(data->chat,buf);
         }
         else{
+
           if(entete[2]==data->equipe){
-            add_message(data->chat,message);
+              char buf[len+11];
+              memset(buf,0,len+11);
+
+              sprintf(buf,"Joueur %d : %s",enteteChat[2],message);
+              add_message(data->chat,buf);
           }
         }
         free(message);
         free(entete);
+        free(enteteChat);
       }
       else if(entete[0]==15){
-        *(data->partie_en_cours)=true;
+        *(data->partie_en_cours)=false;
         afficher_joueurGagnant(entete[2]);
         free(entete);
       }
       else if(entete[0]==16){
-        *(data->partie_en_cours)=true;
+        *(data->partie_en_cours)=false;
         afficher_EquipeGagnante(entete[1]);
         free(entete);
       }
@@ -202,11 +206,10 @@ int main(int argc, char* argv[])
 
     init_View();
     connexion_udp(*sock,portUDP,addresse,player,textSend,codereq,partie_en_cours,&verrou,chat);
+  
     
     refresh_game_affichage(b, textSend,chat);
-    while(true){
-      
-    }
+
     socklen_t addr_len = sizeof(client_addr);
 
     //mise ajour de la grille
