@@ -36,9 +36,10 @@ void *send_data(void *arg) {
         if (a == -1) continue;
         if(a==6&&data->text->cursor>0){
             int envoie=0;
-            if(codereq==6) codereq = 8;
-            else codereq = 7;
-            char* bufChat=format_tchat(codereq,j->id,j->eq,data->text->cursor,data->text->data);
+            int codereq_mess;
+            if(codereq==6) codereq_mess = 8;
+            else codereq_mess = 7;
+            char* bufChat=format_tchat(codereq_mess,j->id,j->eq,data->text->cursor,data->text->data);
             int size=data->text->cursor+3;
             while(envoie<size) {
                 int env = send(data->sockTCP, bufChat+envoie, size-envoie, 0);

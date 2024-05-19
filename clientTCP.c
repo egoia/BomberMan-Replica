@@ -22,6 +22,7 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
         }
         close(*sock);
     }
+    fprintf(stderr, "DEBUG1\n");
 
     if (p == NULL) {
         fprintf(stderr, "Aucune connexion valide trouvée.\n");
@@ -36,7 +37,7 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
     char* buf = format_entete(codereq, 0, 0);
     int envoi = 0;
     while(envoi<2) {
-      int env = send(*sock, buf+envoi, sizeof(buf)-envoi, 0);
+      int env = send(*sock, buf+envoi, 2-envoi, 0);
       
       if(env == -1) {
         perror("Erreur send");
@@ -47,12 +48,13 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
       envoi+=env;
     }
     free(buf);
+    fprintf(stderr, "DEBUG22\n");
     
     // Réception des données
     char buf2[22];
     size_t recu = 0;
-    while (recu < sizeof(buf2)) {
-        int rcv = recv(*sock, buf2 + recu, sizeof(buf2) - recu, 0); // En mode bloquant
+    while (recu < 22) {
+        int rcv = recv(*sock, buf2 + recu, 22 - recu, 0); // En mode bloquant
         if (rcv == 0) {
             printf("Le serveur a fermé la connexion.\n");
             break;
@@ -63,6 +65,7 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
         }
         recu += rcv;
     }
+    fprintf(stderr, "DEBUG3\n");
 
     printf("Réception complète : %s\n", buf2);
     struct adresse_mdiff res = deformat_adress_mdiff(buf2);

@@ -128,11 +128,13 @@ int main(int argc, char** argv) {
     cpt_mdiff+=1;
     
     while(1) {
+        fprintf(stderr, "DEBUG1\n");
         
         int* socket_client = malloc(sizeof(int));
         
         *(socket_client) = accept(socket_serveur, NULL, NULL);
-
+        
+        fprintf(stderr, "DEBUG2\n");
         if (*(socket_client) == -1) {
             perror("création socket_client échouée");
             free(socket_client);
@@ -153,6 +155,7 @@ int main(int argc, char** argv) {
             rec+=rcv;
         }
         
+        fprintf(stderr, "DEBUG3\n");
         // création des parties solo et equipes
         int* entete = deformat_entete(buf);
         int codereq = entete[0]; 
@@ -216,9 +219,9 @@ int main(int argc, char** argv) {
 
              // Envoi des infromations au client 
             char* a_envoyer =  format_adress_mdiff(10, id_joueur, id_equipe, port_UDP_equipe, port_mdiff_equipe, adr_mdiff_equipe);
-            int t = sizeof(a_envoyer);
+            int t = 22;
             int sent = 0;
-            while (sent!=t) {
+            while (sent<t) {
                 int envoi = send(*socket_client, a_envoyer+sent, t-sent, 0);
                 if (envoi < 0) {
                     perror("Erreur send info au client");
@@ -231,6 +234,8 @@ int main(int argc, char** argv) {
             // erreur impossible
             continue;
         }
+        
+        fprintf(stderr, "DEBUG4\n");
 
         // Réception confirmation du joueur
         char* buf_confirm = malloc(2);
@@ -247,6 +252,8 @@ int main(int argc, char** argv) {
             }
             rec2+=rcv;
         }
+        
+        fprintf(stderr, "DEBUG5\n");
                 
         int* entete2 = deformat_entete(buf_confirm);
         codereq = entete2[0]; 
@@ -289,6 +296,8 @@ int main(int argc, char** argv) {
                 }
             }
         }
+        
+        fprintf(stderr, "DEBUG6\n");
     }
     close(socket_serveur);
     return 0;

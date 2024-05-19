@@ -282,6 +282,7 @@ void *communication_tcp(void *args) {
             char* message = format_tchat(codereq, msg_deformate[1], msg_deformate[2], len, buf2);
             free(buf2);
             for(size_t i = msg_deformate[2]*2; i<msg_deformate[2]*2+2; ++i) {
+                fprintf(stderr, "envoyage\n");
                 int env = 0;
                 pthread_mutex_lock(mutex_tchat);
                 while(env<len+3) {
@@ -449,8 +450,6 @@ void* game_serv(void* args){
 
         if(sec_time_diff>=1000){
             //send complete board
-            
-            fprintf(stderr, "SEC\n");
             char* message = format_fullgrid(11,0,0,num,plateau);
             num = (num + 1)%65536;
             int taille = plateau->h*(plateau->w)+6;

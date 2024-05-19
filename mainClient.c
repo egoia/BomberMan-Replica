@@ -58,22 +58,11 @@ void* thread_chat(void* arg){
           }       
           recu+=rcv;
         }
-        if(enteteChat[0]==13){
-              char buf[len+11];
-              memset(buf,0,len+11);
-              sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
-              add_message(data->chat,buf);
-        }
-        else{
-
-          if(entete[2]==data->equipe){
-              char buf[len+11];
-              memset(buf,0,len+11);
-
-              sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
-              add_message(data->chat,buf);
-          }
-        }
+        char buf[len+11];
+        memset(buf,0,len+11);
+        sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
+        add_message(data->chat,buf);
+        
         free(message);
         free(entete);
         free(enteteChat);
@@ -112,6 +101,7 @@ int main(int argc, char* argv[])
     int* sock = malloc(sizeof(int));
     //Connexion TCP
     struct adresse_mdiff addr=socket_client(port,hostname,codereq,sock);
+    fprintf(stderr, "DEBUG2\n");
 
     
     int portUDP=addr.portUDP;
@@ -126,6 +116,7 @@ int main(int argc, char* argv[])
     player->posJ=p;
     player->id=entete[1];
     player->eq=entete[2];
+    fprintf(stderr, "EQ : %d", entete[2]);
     board* b = malloc(sizeof(board));
     bool* partie_en_cours = malloc(sizeof(bool));
     *(partie_en_cours) = true;
@@ -154,6 +145,7 @@ int main(int argc, char* argv[])
   
     int* sockMult=malloc(sizeof(int));
     struct sockaddr_in6 client_addr=connexion_multicast(portMdiff,addresse,sockMult);
+    fprintf(stderr, "DEBUG3\n");
     //connexion udp pour l'envoie de message
 
     
