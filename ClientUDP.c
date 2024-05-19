@@ -37,6 +37,8 @@ void *send_data(void *arg) {
             char buf[data->text->cursor+10];
             memset(buf,0,data->text->cursor+10);
             sprintf(buf,"Joueur %d: %s",data->j->id,data->text->data);
+            if(codereq==6) codereq = 8;
+            else codereq = 7;
             char* bufChat=format_tchat(codereq,j->id,j->eq,data->text->cursor+10,buf);
             int size=data->text->cursor+3+10;
             while(envoie<size) {
