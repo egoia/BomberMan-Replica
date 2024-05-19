@@ -57,6 +57,11 @@ void *send_data(void *arg) {
             add_message(data->chat,data->text->data);
             memset(data->text->data,0,TEXT_SIZE);
             data->text->cursor=0;
+            pthread_mutex_lock(data->verrou);
+            delete_input_line(data->text);            
+            pthread_mutex_unlock(data->verrou);
+            
+            data->text->cursor=0;
         }
         else{
             

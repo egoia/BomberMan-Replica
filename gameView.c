@@ -11,6 +11,20 @@
 void update_input_line(line *send) {
     mvprintw(LINES - 2, 1, "Message: %s", send->data);
     move(LINES - 2, 10 + send->cursor);
+    refresh();
+}
+void delete_input_line(line *send) {
+
+    mvprintw(LINES - 2, 1, "%*s", COLS - 2, " ");
+
+    // Afficher le nouveau message
+    mvprintw(LINES - 2, 1, "Message: %s", send->data);
+
+    // Déplacer le curseur à la position appropriée
+    move(LINES - 2, 10 + send->cursor);
+
+    // Rafraîchir l'écran pour appliquer les changements
+    refresh();
 }
 
 void afficher_joueurGagnant(int id) {
@@ -136,7 +150,7 @@ void refresh_game_affichage(board* b, line* send,Chat* chat,int equipe) {
 void init_View(){
  // NOTE: All ncurses operations (getch, mvaddch, refresh, etc.) must be done on the same thread.
     initscr(); /* Start curses mode */
-    raw(); /* Disable line buffering */
+    //raw(); /* Disable line buffering */
     cbreak();
     intrflush(stdscr, FALSE); /* No need to flush when intr key is pressed */
     keypad(stdscr, TRUE); /* Required in order to get events from keyboard */

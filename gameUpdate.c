@@ -90,11 +90,17 @@ int control(line* l) {
         case 22:
             a = -1; break;
         case KEY_BACKSPACE:
-            if (l->cursor > 0) l->cursor--;
+            if (l->cursor > 0){
+            l->data[(l->cursor)-1] = '\0';
+            update_input_line(l);}
+             l->cursor--;
+            
             break;
         case 127 :
-            if (l->cursor > 0){l->data[(l->cursor)--] = '\0';
-            update_input_line(l);}
+            if (l->cursor > 0){l->data[(l->cursor)-1] = '\0';
+            update_input_line(l);
+            --l->cursor;
+            }
             break;
         case 10 :
            return 6;
