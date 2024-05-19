@@ -6,7 +6,7 @@
 #include "type.h"
 #include "board.h"
 #include "gameUpdate.h"
-#define DETONATE_TIME 3000
+#define DETONATE_TIME 5000
 void explode_bomb(struct board* jeu,struct bombe* bombe);
 
 int action_valide(action a, board * b,joueur * j){

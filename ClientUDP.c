@@ -25,12 +25,14 @@ void *send_data(void *arg) {
     while (1) {
         pthread_mutex_lock(data->verrou);
         if(!(*(data->partie_en_cours))){
-                    fprintf(stderr,"terminé\n");
-
+            pthread_mutex_unlock(data->verrou);
+            fprintf(stderr,"terminé\n");
             break;
         }
         pthread_mutex_unlock(data->verrou);
+        pthread_mutex_lock(data->verrou);
         int a = control(data->text);
+        pthread_mutex_unlock(data->verrou);
         if (a == -1) continue;
         if(a==6&&data->text->cursor>0){
             int envoie=0;
@@ -53,7 +55,7 @@ void *send_data(void *arg) {
             }
             free(bufChat);
             add_message(data->chat,data->text->data);
-            memset(data->text->data,0,data->text->cursor);
+            memset(data->text->data,0,TEXT_SIZE);
             data->text->cursor=0;
         }
         else{
@@ -74,38 +76,6 @@ void *send_data(void *arg) {
     close(sock);
     free(data);
     return NULL;
-}
-
-void *receive_data(void *arg) {
-    dataRecv *data = (dataRecv *)arg;
-    int sock = data->sock_recv;
-    struct sockaddr_in6 client_addr = data->server_addr;
-    char buffer[1024];
-    socklen_t addr_len = sizeof(client_addr);
-
-    while (1) {
-        int len = recvfrom(sock, buffer, 1024, 0, (struct sockaddr*)&client_addr, &addr_len);
-        if (len < 0) {
-            perror("recvfrom failed");
-            break;
-        }
-        update_game(buffer, data->b);
-        
-    }
-    return NULL;
-}
-char* message_action(int mode,int nb_requete,joueur* j,int a){
-    return format_action(mode,j->id,j->eq,nb_requete,a);
-     
-}
-void update_game(char* buffer,board* b){
-    /*int* tab = malloc(5*sizeof(int));
-    memcpy(tab, deformat_entete(buffer), 3*sizeof(int));
-    if(tab[0]==11){
-
-        deformat_fullgrid(buffer,b);
-    }
-    else deformat_partialgrid(buffer,b);*/
 }
 
 int action_Player(int a, board * b,joueur * j){

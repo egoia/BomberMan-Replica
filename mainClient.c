@@ -28,9 +28,7 @@ void* thread_chat(void* arg){
   while (1) {
       pthread_mutex_lock(&verrou);
       if(!(*(data->partie_en_cours))){
-             fprintf(stderr,"terminé\n");
             pthread_mutex_unlock(&verrou);
-
           break;
       }
       pthread_mutex_unlock(&verrou);
@@ -60,11 +58,10 @@ void* thread_chat(void* arg){
           }       
           recu+=rcv;
         }
-        fprintf(stderr,"message %s\n",message);
         if(enteteChat[0]==13){
               char buf[len+11];
               memset(buf,0,len+11);
-              sprintf(buf,"Joueur %d : %s",enteteChat[2],message);
+              sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
               add_message(data->chat,buf);
         }
         else{
@@ -73,7 +70,7 @@ void* thread_chat(void* arg){
               char buf[len+11];
               memset(buf,0,len+11);
 
-              sprintf(buf,"Joueur %d : %s",enteteChat[2],message);
+              sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
               add_message(data->chat,buf);
           }
         }
@@ -83,12 +80,12 @@ void* thread_chat(void* arg){
       }
       else if(entete[0]==15){
         *(data->partie_en_cours)=false;
-        afficher_joueurGagnant(entete[2]);
+        afficher_joueurGagnant(entete[1]);
         free(entete);
       }
       else if(entete[0]==16){
         *(data->partie_en_cours)=false;
-        afficher_EquipeGagnante(entete[1]);
+        afficher_EquipeGagnante(entete[2]);
         free(entete);
       }
   
@@ -203,17 +200,21 @@ int main(int argc, char* argv[])
     int num_requete;
     
     deformat_fullgrid_2(bufMessage, b);
-
+    pthread_mutex_lock(&verrou);
     init_View();
+    pthread_mutex_unlock(&verrou);
     connexion_udp(*sock,portUDP,addresse,player,textSend,codereq,partie_en_cours,&verrou,chat);
   
-    
-    refresh_game_affichage(b, textSend,chat);
-
+    pthread_mutex_lock(&verrou);
+    refresh_game_affichage(b, textSend,chat,atoi(argv[3]));
+    pthread_mutex_unlock(&verrou);
     socklen_t addr_len = sizeof(client_addr);
 
     //mise ajour de la grille
     while (true) {
+        if(!(*(partie_en_cours))){
+          break;
+      }
         memset(bufMessage, 0, size);
         int len = recvfrom(*sockMult, bufMessage, size, MSG_DONTWAIT , (struct sockaddr*)&client_addr, &addr_len);
         if (len < 0) {
@@ -232,7 +233,6 @@ int main(int argc, char* argv[])
             deformat_fullgrid_2(bufMessage,b);
           }
           free(tmp2);
-          clear();
 
         }
 
@@ -249,12 +249,15 @@ int main(int argc, char* argv[])
           }
         }
 
-        refresh_game_affichage(b, textSend,chat);
+          pthread_mutex_lock(&verrou);
+          refresh_game_affichage(b, textSend,chat,atoi(argv[3]));
+          pthread_mutex_unlock(&verrou);
     }
     free_board(b);
-
+    pthread_mutex_lock(&verrou);
     curs_set(1); // Set the cursor to visible again
     endwin(); 
+    pthread_mutex_unlock(&verrou);
   
     free(player); free(textSend); free(b);free(chat);
 

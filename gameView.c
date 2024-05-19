@@ -45,7 +45,7 @@ void afficher_EquipeGagnante(int id) {
     refresh();
 }
 
-void refresh_game_affichage(board* b, line* send,Chat* chat/*,int equipe*/) {
+void refresh_game_affichage(board* b, line* send,Chat* chat,int equipe) {
     // Update grid
     int x,y;
     for (y = 0; y < b->h; y++) {
@@ -71,23 +71,23 @@ void refresh_game_affichage(board* b, line* send,Chat* chat/*,int equipe*/) {
                     break;
                 case 5:
                     c = 'O'; // Joueur 1
-                    /*if(equipe==1) color_pair = 1;
-                    else*/ color_pair = 1;
+                    if(equipe==1) color_pair = 1;
+                    else color_pair = 1;
                     break;
                 case 6:
                     c = 'O'; // Joueur 2
-                     /*if(equipe==1) color_pair = 2;
-                    else*/ color_pair = 1;
+                     if(equipe==1) color_pair = 2;
+                    else color_pair = 1;
                     break;
                 case 7:
                     c = 'O'; // Joueur 3
-                     /*if(equipe==1) color_pair = 3;
-                    else*/ color_pair = 2;
+                     if(equipe==1) color_pair = 3;
+                    else color_pair = 2;
                     break;
                 case 8:
                     c = 'O'; // Joueur 4
-                     /*if(equipe==1) color_pair = 3;
-                    else */color_pair = 2;
+                     if(equipe==1) color_pair = 4;
+                    else color_pair = 2;
                     break;
                 default:
                     c = '-';
