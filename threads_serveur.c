@@ -209,9 +209,9 @@ void *communication_tcp(void *args) {
         pthread_mutex_unlock(mutex);
         char* buf = malloc(3);
         int recu = 0;
-        while(recu!=3) {
+        while(recu<3) {
             pthread_mutex_lock(mutex_tchat);
-            int rcv = recv(sock, buf+recu, sizeof(buf)-recu, MSG_DONTWAIT);
+            int rcv = recv(sock, buf+recu, 3-recu, MSG_DONTWAIT);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
                 if(errno == EAGAIN || errno == EWOULDBLOCK) {
@@ -236,9 +236,9 @@ void *communication_tcp(void *args) {
         int len = msg_deformate[3];
         char* buf2 = malloc(len);
         recu = 0;
-        while(recu!=len) {
+        while(recu<len) {
             pthread_mutex_lock(mutex_tchat);
-            int rcv = recv(sock, buf2+recu, sizeof(buf2)-recu, 0);
+            int rcv = recv(sock, buf2+recu, len-recu, 0);
             pthread_mutex_unlock(mutex_tchat);
             if (rcv < 0) {
                 perror("erreur recv tchat ");
@@ -253,8 +253,8 @@ void *communication_tcp(void *args) {
             if (i!=id) {
                 int env = 0;
                 pthread_mutex_lock(mutex_tchat);
-                while(env<len) {
-                    int envoye = send(partie[i], message+env, sizeof(message)-env, 0);
+                while(env<len+3) {
+                    int envoye = send(partie[i], message+env, len+3-env, 0);
                     if (envoye < 0) {
                         perror("erreur send");
                         continue;
@@ -275,7 +275,7 @@ void *communication_tcp(void *args) {
     char* buf = format_entete(15,id,eq);
     pthread_mutex_lock(mutex_tchat);
     while(env<2) {//MUTEX
-        int envoye = send(sock, buf+env, sizeof(buf)-env, 0);
+        int envoye = send(sock, buf+env, 2-env, 0);
         if (envoye < 0) {
             perror("erreur send");
             continue;

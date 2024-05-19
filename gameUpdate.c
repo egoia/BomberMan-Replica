@@ -5,6 +5,7 @@
 #include <time.h>
 #include "type.h"
 #include "board.h"
+#include "gameUpdate.h"
 void explode_bomb(struct board* jeu,struct bombe* bombe);
 
 int action_valide(action a, board * b,joueur * j){
@@ -56,7 +57,7 @@ int action_valide(action a, board * b,joueur * j){
     else return -1;
 }
 
-int control(/*line* l*/) {
+int control(line* l) {
     int c;
     int prev_c = ERR;
     // We consume all similar consecutive key presses
@@ -68,6 +69,7 @@ int control(/*line* l*/) {
         }
         prev_c = c;
     }
+                
     int a = -1;
     switch (prev_c) {
         case ERR: break;
@@ -79,20 +81,28 @@ int control(/*line* l*/) {
             a = 0; break;
         case KEY_DOWN:
             a = 2; break;
-        case 'a':
+        case '&':
             a = 4; break;
-        case 'e':
+        case 'é':
 
             a = 5; break;
-        case 'q':
+        case 22:
             a = -1; break;
-        /*case KEY_BACKSPACE:
+        case KEY_BACKSPACE:
             if (l->cursor > 0) l->cursor--;
             break;
+        case 127 :
+            if (l->cursor > 0){l->data[(l->cursor)--] = '\0';
+            update_input_line(l);}
+            break;
+        case 10 :
+           return 6;
         default:
-            if (prev_c >= ' ' && prev_c <= '~' && l->cursor < TEXT_SIZE)
+            if (prev_c >= ' ' && prev_c <= '~' && l->cursor < TEXT_SIZE){
                 l->data[(l->cursor)++] = prev_c;
-            break;*/
+                update_input_line(l);
+            }
+            break;
     }
     return a;
 }

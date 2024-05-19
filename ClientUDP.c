@@ -11,6 +11,7 @@
 #include "type.h"
 #include "formatage.h"
 #include "clientUDP.h"
+#include "chat.h"
 
 
 
@@ -18,7 +19,9 @@ void *send_data(void *arg) {
     dataSend *data = (dataSend *)arg;
     int sock = data->sock_send;
     struct sockaddr_in6 server_addr = data->server_addr;
-    
+    memset(data->text->data,0,TEXT_SIZE);
+    joueur* j = data->j;
+    int codereq = (data->is_equipe) ? 6 : 5;
     while (1) {
         pthread_mutex_lock(data->verrou);
         if(!(*(data->partie_en_cours))){
@@ -27,19 +30,45 @@ void *send_data(void *arg) {
             break;
         }
         pthread_mutex_unlock(data->verrou);
-        int a = control();
+        int a = control(data->text);
         if (a == -1) continue;
-        joueur* j = data->j;
-        int codereq = (data->is_equipe) ? 6 : 5;
-        char* message = format_action(codereq, j->id, j->eq, data->nb_requete, a);
-        int sent = sendto(sock, message, 4, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
-        if (sent < 0) {
-            perror("sendto failed");
-            break;
-        } 
+        if(a==6&&data->text->cursor>0){
+            int envoie=0;
+            char buf[data->text->cursor+10];
+            memset(buf,0,data->text->cursor+10);
+            sprintf(buf,"Joueur %d: %s",data->j->id,data->text->data);
+            char* bufChat=format_tchat(codereq,j->id,j->eq,data->text->cursor+10,buf);
+            int size=data->text->cursor+3+10;
+            while(envoie<size) {
+                int env = send(data->sockTCP, bufChat+envoie, size-envoie, 0);
+                if(env == -1) {
+                    perror("Erreur send");
+                    close(data->sockTCP);
+                    free(data->partie_en_cours);
+                    free(data->j);
+                    close(sock);
+                    free(data);
+                    exit(1);
+                }
+                envoie+=env;
+            }
+            free(bufChat);
+            add_message(data->chat,buf);
+            memset(data->text->data,0,data->text->cursor);
+            data->text->cursor=0;
+        }
+        else{
+            
+            char* message = format_action(codereq, j->id, j->eq, data->nb_requete, a);
+            int sent = sendto(sock, message, 4, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
+            if (sent < 0) {
+                perror("sendto failed");
+                break;
+            } 
 
-        data->nb_requete = (data->nb_requete + 1) % 65536;
-        free(message);
+            data->nb_requete = (data->nb_requete + 1) % 65536;
+            free(message);
+        }
     } 
     free(data->partie_en_cours);
     free(data->j);
@@ -128,7 +157,7 @@ int action_Player(int a, board * b,joueur * j){
     else return -1;
 }
 
-void connexion_udp(int port,char* addr,joueur* j, int codereq, bool* partie_en_cours, pthread_mutex_t* verrou){
+void connexion_udp(int sockTCP,int port,char* addr,joueur* j,line * text, int codereq, bool* partie_en_cours, pthread_mutex_t* verrou,Chat* chat){
     
     int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sockSend < 0) {
@@ -156,6 +185,9 @@ void connexion_udp(int port,char* addr,joueur* j, int codereq, bool* partie_en_c
     dataS->nb_requete = 0;
     dataS->partie_en_cours = partie_en_cours;
     dataS->verrou = verrou;
+    dataS->text=text;
+    dataS->sockTCP=sockTCP;
+    dataS->chat=chat;
 
     pthread_t send_thread;
     

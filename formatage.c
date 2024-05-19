@@ -106,7 +106,7 @@ char* format_tchat(uint16_t code_req, uint16_t id, uint16_t eq, uint8_t len, cha
 }
 
 int* deformat_entete_tchat(char* message){
-    int* tab = malloc(5*sizeof(int));
+    int* tab = malloc(4*sizeof(int));
     memcpy(tab, deformat_entete(message), 3*sizeof(int));
 
     memcpy(tab+3, &message[2], sizeof(uint8_t));
