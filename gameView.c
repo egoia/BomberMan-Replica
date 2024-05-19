@@ -14,7 +14,6 @@ void update_input_line(line *send) {
 }
 
 void refresh_game_affichage(board* b, line* send,Chat* chat/*,int equipe*/) {
-    clear();
     // Update grid
     int x,y;
     for (y = 0; y < b->h; y++) {

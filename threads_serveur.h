@@ -23,6 +23,7 @@
 #define PREF_MULTICAST_ADDR "ff12::"
 #define FREQ 20
 
+
 struct tcp_thread_args {
     int* partie;
     int id_joueur;
@@ -30,6 +31,8 @@ struct tcp_thread_args {
     pthread_mutex_t* mutex;
     pthread_mutex_t* mutex_tchat;
     int* nb_fini;
+    joueur* joueurs;
+    bool is_equipe;
 };
 
 struct game_args{

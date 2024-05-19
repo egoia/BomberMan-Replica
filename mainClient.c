@@ -209,6 +209,7 @@ int main(int argc, char* argv[])
             deformat_fullgrid_2(bufMessage,b);
           }
           free(tmp2);
+          clear();
 
         }
 
@@ -223,7 +224,6 @@ int main(int argc, char* argv[])
             num_requete = tmp;
             deformat_partialgrid_2(bufMessage,b,nb_cases);
           }
-
         }
 
         refresh_game_affichage(b, textSend,chat);

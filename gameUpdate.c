@@ -6,6 +6,7 @@
 #include "type.h"
 #include "board.h"
 #include "gameUpdate.h"
+#define DETONATE_TIME 4000
 void explode_bomb(struct board* jeu,struct bombe* bombe);
 
 int action_valide(action a, board * b,joueur * j){
@@ -28,7 +29,7 @@ int action_valide(action a, board * b,joueur * j){
                 j->listeBombe[i].status = 1; // Bombe en cours
                 j->listeBombe[i].position.x = j->posJ.x;
                 j->listeBombe[i].position.y = j->posJ.y;
-                j->listeBombe[i].time_left = 100; 
+                j->listeBombe[i].time_left = DETONATE_TIME; 
                 set_grid(b, j->posJ.x, j->posJ.y, 3); // Affiche la bombe sur la grille
 
                 break;
@@ -134,7 +135,7 @@ bool perform_action(board* b, joueur* player, action a) {
                 player->listeBombe[i].status = 1; // Bombe en cours
                 player->listeBombe[i].position.x = player->posJ.x;
                 player->listeBombe[i].position.y = player->posJ.y;
-                player->listeBombe[i].time_left = 2000; 
+                player->listeBombe[i].time_left = DETONATE_TIME; 
                 set_grid(b, player->posJ.x, player->posJ.y, 3); // Affiche la bombe sur la grille
 
                 break;
@@ -176,6 +177,7 @@ bool perform_action(board* b, joueur* player, action a) {
 void update_bomb_player(struct joueur* player,struct board* jeu, int time) {
     for (int i = 0; i < 2; i++) {
         if(player->listeBombe[i].status==1){
+            fprintf(stderr, "UPDATE_BOMBE\n");
             if (player->listeBombe[i].time_left > 0) {
                 player->listeBombe[i].time_left-=time;
                 if (player->listeBombe[i].time_left <= 0) {
