@@ -181,7 +181,6 @@ bool perform_action(board* b, joueur* player, action a) {
 void update_bomb_player(struct joueur* player,struct board* jeu, int time) {
     for (int i = 0; i < 2; i++) {
         if(player->listeBombe[i].status==1){
-            fprintf(stderr, "UPDATE_BOMBE\n");
             if (player->listeBombe[i].time_left > 0) {
                 player->listeBombe[i].time_left-=time;
                 if (player->listeBombe[i].time_left <= 0) {

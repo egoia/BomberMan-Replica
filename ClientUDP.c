@@ -26,7 +26,6 @@ void *send_data(void *arg) {
         pthread_mutex_lock(data->verrou);
         if(!(*(data->partie_en_cours))){
             pthread_mutex_unlock(data->verrou);
-            fprintf(stderr,"terminé\n");
             break;
         }
         pthread_mutex_unlock(data->verrou);
@@ -55,14 +54,16 @@ void *send_data(void *arg) {
                 envoie+=env;
             }
             free(bufChat);
+            pthread_mutex_lock(data->verrou);
             add_message(data->chat,data->text->data);
             memset(data->text->data,0,TEXT_SIZE);
             data->text->cursor=0;
-            pthread_mutex_lock(data->verrou);
+            
             delete_input_line(data->text);            
-            pthread_mutex_unlock(data->verrou);
+            
             
             data->text->cursor=0;
+            pthread_mutex_unlock(data->verrou);
         }
         else{
             
@@ -76,9 +77,7 @@ void *send_data(void *arg) {
             data->nb_requete = (data->nb_requete + 1) % 65536;
             free(message);
         }
-    } 
-    free(data->partie_en_cours);
-    free(data->j);
+    }
     close(sock);
     free(data);
     return NULL;

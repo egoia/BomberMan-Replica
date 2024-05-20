@@ -116,7 +116,6 @@ void* start_game(void* args){
     free(mutex);
     free(mutex_tchat);
     free(partie);
-    free(mes_args);
     free_board(plateau);
     free(plateau);
     free(joueurs);
@@ -154,7 +153,10 @@ void* action_request(void* args){
         }
 
         pthread_mutex_lock(mutex);
-        if(!(*partie_en_cours))break;
+        if(!(*partie_en_cours)){
+            pthread_mutex_unlock(mutex);
+            break;
+        }
         pthread_mutex_unlock(mutex);
         //recevoir les demandes des joueurs
         char buf[4];
@@ -212,6 +214,7 @@ void *communication_tcp(void *args) {
     while(1) {
         pthread_mutex_lock(mutex);
         if(!*partie_en_cours){
+            pthread_mutex_unlock(mutex);
             break;
         }
         pthread_mutex_unlock(mutex);
@@ -283,17 +286,19 @@ void *communication_tcp(void *args) {
             free(buf2);
             for(size_t i = msg_deformate[2]*2; i<msg_deformate[2]*2+2; ++i) {
                 fprintf(stderr, "envoyage\n");
-                int env = 0;
-                pthread_mutex_lock(mutex_tchat);
-                while(env<len+3) {
-                    int envoye = send(partie[i], message+env, len+3-env, 0);
-                    if (envoye < 0) {
-                        perror("erreur send");
-                        continue;
+                if (i!=id) {
+                    int env = 0;
+                    pthread_mutex_lock(mutex_tchat);
+                    while(env<len+3) {
+                        int envoye = send(partie[i], message+env, len+3-env, 0);
+                        if (envoye < 0) {
+                            perror("erreur send");
+                            continue;
+                        }
+                        env+=envoye;
                     }
-                    env+=envoye;
+                    pthread_mutex_unlock(mutex_tchat);
                 }
-                pthread_mutex_unlock(mutex_tchat);
             }
             free(message);
         }
@@ -339,6 +344,7 @@ void *communication_tcp(void *args) {
         }
         env+=envoye;
     }
+    fprintf(stderr, "fin de partie\n");
     
     free(buf);
     pthread_mutex_unlock(mutex_tchat);
