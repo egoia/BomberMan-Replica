@@ -90,7 +90,6 @@ void* thread_chat(void* arg){
         add_message(data->chat,buf);
 
         pthread_mutex_unlock(&verrou);
-        //fprintf(stderr, "ligne 81\n");
         free(message);
         free(entete);
         free(buf);
@@ -98,7 +97,6 @@ void* thread_chat(void* arg){
         free(enteteChat);
       }
       else if(enteteDeform[0]==15){
-        fprintf(stderr, "ligne 88\n");
         pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
         
@@ -108,7 +106,6 @@ void* thread_chat(void* arg){
         free(entete);
       }
       else if(enteteDeform[0]==16){
-        fprintf(stderr, "ligne 98\n");
         pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
         

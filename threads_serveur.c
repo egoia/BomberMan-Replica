@@ -144,6 +144,12 @@ void* action_request(void* args){
     bool* partie_en_cours = mes_args->partie_en_cours;
     joueur* joueurs = mes_args->joueurs;
 
+    for(size_t i =0; i<4; ++i) {
+        pthread_mutex_lock(mutex);
+        joueurs[i].afk = clock();
+        pthread_mutex_unlock(mutex);
+    }
+
     while(1){
 
         for(size_t i = 0; i<4; ++i) {
