@@ -1,6 +1,7 @@
 #include "threads_serveur.h"
 
-int new_udp(int port){
+// génère une socket udp
+int new_udp(int port){ 
     int sock_fd = socket(PF_INET6, SOCK_DGRAM, 0);
     if (sock_fd < 0) {
         perror("création socket serveur udp échouée");
@@ -21,6 +22,7 @@ int new_udp(int port){
     return sock_fd;
 }
 
+// genère une socket de multidiffusion
 int new_mdiff(int port, char* address, struct sockaddr_in6* servaddr) {
     int sock_fd = socket(AF_INET6, SOCK_DGRAM, 0);
     if (sock_fd < 0) {
@@ -39,6 +41,7 @@ int new_mdiff(int port, char* address, struct sockaddr_in6* servaddr) {
     return sock_fd;
 }
 
+// crée une adresse de multidiffusion
 char* new_adress_mdiff(int i){
     char suf_add_mdiff[4];
     snprintf(suf_add_mdiff, sizeof(suf_add_mdiff), "%x", i);
@@ -50,11 +53,12 @@ char* new_adress_mdiff(int i){
 }
 
 int main(int argc, char** argv) {
-   // initscr();
+    
     if(argc<2){
         fprintf(stderr,"Format incorrect\n");
         exit(1);
     }
+
     // Création socket serveur
     int socket_serveur = socket(PF_INET6, SOCK_STREAM, 0);
     if (socket_serveur < 0) {
@@ -157,7 +161,10 @@ int main(int argc, char** argv) {
         free(entete);
         int id_joueur;
         int id_equipe = 0;
+
+        // partie solo 
         if(codereq==1){ 
+            // création d'une nouvelle partie si la dernière est pleine
             if(nbj_solo == 4 ) {
                 port = (port!=65535) ? port+1 : 49152;
                 sock_udp_solo = new_udp(port);
@@ -173,6 +180,7 @@ int main(int argc, char** argv) {
                 cpt_mdiff+=1;
                 
             }
+            // ajout du joueur à la partie
             *(partie_solo+nbj_solo) = *(socket_client);
             id_joueur = nbj_solo;
             nbj_solo+=1;
@@ -193,6 +201,7 @@ int main(int argc, char** argv) {
              
         }
         else if(codereq==2){
+            // création d'une nouvelle partie si la dernière est pleine
             if(nbj_ekip == 4) {
                 port = (port!=65535) ? port+1 : 49152;
                 sock_udp_equipe = new_udp(port);
@@ -208,6 +217,7 @@ int main(int argc, char** argv) {
                 port_mdiff_equipe = port;
                 cpt_mdiff+=1;
             }
+            // ajout du joueur à la partie avec son num d'équipe
             *(partie_equipe+nbj_ekip) = *(socket_client);
             id_joueur = nbj_ekip;
             nbj_ekip+=1;
@@ -253,6 +263,7 @@ int main(int argc, char** argv) {
 
         if(codereq==3) {
             
+            // si la partie solo est pleine on la lance
             if(nbj_solo==4) {
                 
                 //thread start game
@@ -270,6 +281,8 @@ int main(int argc, char** argv) {
                 }
             }
         }
+
+        // si la partie équipe est pleine on la lance
         else if(codereq==4) {
             if(nbj_ekip==4) {
 

@@ -1,14 +1,14 @@
 #include "clientTCP.h"
+
 /*fonction qui initialise la socket TCP et 
-renvoie une structure contenant les valeurs de l'entete le portUdp et multidiffusé et l'adresse */
-
-
+renvoie une structure contenant les valeurs 
+de l'entete le portUdp et multidiffusé et l'adresse */
 struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* sock) { 
     // Initialisation des structures addrinfo
     struct addrinfo hints, *p, *r;
     int ret;    
     memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_INET6; // polyvalent avec AF_UNSPEC
+    hints.ai_family = AF_INET6; 
     hints.ai_socktype = SOCK_STREAM;
      
     // Appel à getaddrinfo

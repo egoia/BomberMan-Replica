@@ -13,6 +13,8 @@
 #include "clientUDP.h"
 #include "chat.h"
 
+/* fonction de thread qui sert à envoyer
+    les messages et les demandes d'action */
 void *send_data(void *arg) {
     dataSend *data = (dataSend *)arg;
     int sock = data->sock_send;
@@ -20,20 +22,29 @@ void *send_data(void *arg) {
     memset(data->text->data,0,TEXT_SIZE);
     joueur* j = data->j;
     int codereq = (data->is_equipe) ? 6 : 5;
+    
+    // tant que la partie est en cours
     while (1) {
+
         pthread_mutex_lock(data->verrou);
         if(!(*(data->partie_en_cours))){
             pthread_mutex_unlock(data->verrou);
             break;
         }
         pthread_mutex_unlock(data->verrou);
+
         pthread_mutex_lock(data->verrou);
         int a = control(data->text);
         pthread_mutex_unlock(data->verrou);
+
+        // la demande d'action n'est pas reconnue
         if (a == -1) continue;
+
+        // chat
         if(a==6&&data->text->cursor>0){
             int envoie=0;
             int codereq_mess;
+            // codereq dépend du mode de jeu (solo/équipe)
             if(codereq==6) codereq_mess = 8;
             else codereq_mess = 7;
             char* bufChat=format_tchat(codereq_mess,j->id,j->eq,data->text->cursor,data->text->data);
@@ -52,6 +63,7 @@ void *send_data(void *arg) {
                 }
                 envoie+=env;
             }
+
             free(bufChat);
             pthread_mutex_lock(data->verrou);
             add_message(data->chat,data->text->data);
@@ -64,6 +76,8 @@ void *send_data(void *arg) {
             data->text->cursor=0;
             pthread_mutex_unlock(data->verrou);
         }
+
+        // demande d'action déplacement/bombe/annulation
         else{
             
             char* message = format_action(codereq, j->id, j->eq, data->nb_requete, a);
@@ -83,54 +97,7 @@ void *send_data(void *arg) {
     return NULL;
 }
 
-int action_Player(int a, board * b,joueur * j){
-    int val;
-    int xd = 0;
-    int yd = 0;
-   
-    switch (a) {
-        case 3:    
-            xd = -1; yd = 0;val=3; break;
-        case 1:
-            xd = 1; yd = 0; val=1;break;
-        case 0:
-            xd = 0; yd = -1; val=0; break;
-        case 2:
-            xd = 0; yd = 1; val=2;break;
-        case 4 :
-        
-        for (int i = 0; i < 2; i++) {
-            if (j->listeBombe[i].status == 0) { // Bombe disponible pour être posée
-                j->listeBombe[i].status = 1; // Bombe en cours
-                j->listeBombe[i].position.x = j->posJ.x;
-                j->listeBombe[i].position.y = j->posJ.y;
-                j->listeBombe[i].time_left = 100; 
-                set_grid(b, j->posJ.x, j->posJ.y, 4); // Affiche la bombe sur la grille
-                return 4;
-            }
-        }   
-            return -1;
-        case 5 : return 5;
-        case -1:
-            return -2;
-        default: return -1;
-    }
-    int newX = j->posJ.x + xd;
-    int newY = j->posJ.y + yd;
-    // On verifie si le joueur est dans les limites du terrain
-    if (newX >= 0 && newX < b->w && newY >= 0 && newY < b->h) {
-        int gridValue = get_grid(b, newX, newY);
-        //on verifie si il y a un mur ou une bombe 
-        if (gridValue != 1 && gridValue != 2 && gridValue != 4) {
-            j->posJ.x = newX;
-            j->posJ.y = newY;
-            return val;
-        }
-        else return -1;
-    }
-    else return -1;
-}
-
+// crée la socket udp et lance le thread d'envoie de requetes
 void connexion_udp(int sockTCP,int port,char* addr,joueur* j,line * text, int codereq, bool* partie_en_cours, pthread_mutex_t* verrou,Chat* chat){
     
     int sockSend = socket(AF_INET6, SOCK_DGRAM, 0);
@@ -169,6 +136,7 @@ void connexion_udp(int sockTCP,int port,char* addr,joueur* j,line * text, int co
     }
 
 }
+//s'abonne à l'adresse de multidiffusion
 struct sockaddr_in6 connexion_multicast(int port,char* addr,int * sock){
     *sock = socket(AF_INET6, SOCK_DGRAM, 0);
     if (*sock < 0) {

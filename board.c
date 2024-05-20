@@ -1,5 +1,4 @@
 #include "type.h"
-
 #include <ncurses.h>
 #include <unistd.h>
 #include <stdlib.h>
@@ -10,14 +9,17 @@
 #define WIDTH 16
 #define HEIGHT 16
 
-
+/* initialise la grille du jeu */
 struct joueur* setup_board(board* board) {
     assert(board!=NULL);
-    board->h = HEIGHT; // 2 lignes pour la bordure 1 pour le chat
-    board->w =  WIDTH; // 2 colonnes pour bordure
+    // 2 lignes pour la bordure 1 pour le chat
+    board->h = HEIGHT; 
+    // 2 colonnes pour bordure
+    board->w =  WIDTH; 
     board->grid = calloc((board->w)*(board->h),sizeof(char));
     assert(board->grid!=NULL);
-    srand(time(NULL)); // Initialise le generateur de nombres aléatoires
+    srand(time(NULL)); 
+    // Initialise le generateur de nombres aléatoires
     for(int i =0;i<board->w;i++){
         for(int j =0;j<board->h;j++){
             int random_number = rand() % 10;
@@ -79,6 +81,7 @@ struct joueur* setup_board(board* board) {
     return joueurs;
 }
 
+/* renvoie un joueur initialisé */
 struct joueur* new_joueur(int id, int w, int h){
     struct joueur* j = malloc(sizeof(joueur));
     j->id=id;

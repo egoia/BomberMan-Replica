@@ -185,6 +185,7 @@ bool perform_action(board* b, joueur* player, action a) {
     return false;
 }
 
+//mets à jour le temps restant pour chaque bombe
 void update_bomb_player(struct joueur* player,struct board* jeu, int time) {
     for (int i = 0; i < 2; i++) {
         if(player->listeBombe[i].status==1){
@@ -198,6 +199,7 @@ void update_bomb_player(struct joueur* player,struct board* jeu, int time) {
     }
 }
 
+//enleve les zone de danger
 void update_dangerzone(struct board* jeu){
     for(int x = 0; x<jeu->w; x++){
         for(int y = 0; y<jeu->h; y++){
@@ -207,6 +209,7 @@ void update_dangerzone(struct board* jeu){
         }
     }
 }
+
 
 void explode_bomb(struct board* jeu, struct bombe* bombe) {
     int x = bombe->position.x;
@@ -261,6 +264,7 @@ void explode_bomb(struct board* jeu, struct bombe* bombe) {
     
 }
 
+//tue les joueurs dans les zones d'explosion
 void playerDead(joueur* player,board * jeu){
     if(get_grid(jeu,player->posJ.x,player->posJ.y)==4){
         player->status=-1;

@@ -24,7 +24,8 @@ struct chatRecv{
 
 pthread_mutex_t verrou = PTHREAD_MUTEX_INITIALIZER;
 
-//Fonction du thread qui gére la reception des messages envoyé par les joueurs et la reception de la fin de partie (TCP)
+/* Fonction du thread qui gére la reception des messages 
+envoyé par les joueurs et la reception de la fin de partie (TCP)*/
 void* thread_chat(void* arg){
   struct chatRecv *data = (struct chatRecv *)arg;
   int* sock = data->sockTCP;
@@ -52,15 +53,17 @@ void* thread_chat(void* arg){
         
         recu+=rcv;
       }
-      
-      if(recu==0){//On a rien lu on refait un tour de boucle
+
+      //On n'a rien lu on refait un tour de boucle
+      if(recu==0){
         free(entete);
         continue;
       }
       recu=0;
       
       int * enteteDeform=deformat_entete(entete);
-      if(enteteDeform[0]==13||enteteDeform[0]==14){ //Reception d'un message de joueur
+      //Reception d'un message de joueur
+      if(enteteDeform[0]==13||enteteDeform[0]==14){ 
         recv(*sock,entete+2,1,0);
         int* enteteChat = NULL;
         enteteChat = deformat_entete_tchat(entete);
@@ -87,7 +90,8 @@ void* thread_chat(void* arg){
         
         snprintf(buf,len+11,"Joueur %d : %s",enteteChat[1],message);
         pthread_mutex_lock(&verrou);
-        add_message(data->chat,buf);//On ajoute le message au chat
+        //On ajoute le message au chat
+        add_message(data->chat,buf);
 
         pthread_mutex_unlock(&verrou);
         free(message);
@@ -96,7 +100,8 @@ void* thread_chat(void* arg){
         free(enteteDeform);
         free(enteteChat);
       }
-      else if(enteteDeform[0]==15){//Reception fin de partie mode solo
+      //Reception fin de partie mode solo
+      else if(enteteDeform[0]==15){
         pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
         
@@ -105,7 +110,8 @@ void* thread_chat(void* arg){
         free(enteteDeform);
         free(entete);
       }
-      else if(enteteDeform[0]==16){//Reception fin de partie mode equipe
+      //Reception fin de partie mode equipe
+      else if(enteteDeform[0]==16){
         pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
         
@@ -169,7 +175,8 @@ int main(int argc, char* argv[])
     allChat->chat=chat;
     allChat->equipe=player->eq;
 
-    if (pthread_create(&recvChat_thread, NULL, thread_chat, allChat) != 0) {//On lance le thread de la reception TCP
+    //On lance le thread de la reception TCP
+    if (pthread_create(&recvChat_thread, NULL, thread_chat, allChat) != 0) {
         perror("Thread creation failed");
         close(*sock);
         free(b);
@@ -228,7 +235,8 @@ int main(int argc, char* argv[])
     }
     int num_requete=0;
     
-    deformat_fullgrid_2(bufMessage, b);//Initialisation de la première grille recu
+    //Initialisation de la première grille recu
+    deformat_fullgrid_2(bufMessage, b);
     pthread_mutex_lock(&verrou);
     init_View();
     pthread_mutex_unlock(&verrou);
@@ -237,7 +245,8 @@ int main(int argc, char* argv[])
     connexion_udp(*sock,portUDP,addresse,player,textSend,codereq,partie_en_cours,&verrou,chat);
   
     pthread_mutex_lock(&verrou);
-    refresh_game_affichage(b, textSend,chat,atoi(argv[3]));//On raffraichit l'affichage
+    //On raffraichit l'affichage
+    refresh_game_affichage(b, textSend,chat,atoi(argv[3]));
     pthread_mutex_unlock(&verrou);
     socklen_t addr_len = sizeof(client_addr);
 
@@ -266,7 +275,9 @@ int main(int argc, char* argv[])
           int* tmp2 = deformat_fullgrid_1(bufMessage);
           int tmp = tmp2[0];
 
-          if(tmp>num_requete || (num_requete > 60000 && tmp < 1000)) {//On verifie le numero de requete afin de savoir si on doit ignore ou non le message
+          /* On verifie le numero de requete afin de 
+          savoir si on doit ignore ou non le message */
+          if(tmp>num_requete || (num_requete > 60000 && tmp < 1000)) {
             num_requete = tmp;
             deformat_fullgrid_2(bufMessage,b);
           }
@@ -274,7 +285,8 @@ int main(int argc, char* argv[])
 
         }
 
-        else if(entete[0]==12) {//Reception de la grille partial
+        //Reception de la grille partial
+        else if(entete[0]==12) {
 
           int* tmp2 = deformat_partialgrid_1(bufMessage);
           int tmp = tmp2[0];
@@ -293,7 +305,7 @@ int main(int argc, char* argv[])
           pthread_mutex_unlock(&verrou);
     }
     
-    sleep(5);
+    sleep(7);
     free_board(b);
     pthread_mutex_lock(&verrou);
     curs_set(1); // curseur visible

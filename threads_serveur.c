@@ -1,6 +1,9 @@
 #include "threads_serveur.h"
 #include <assert.h>
 
+/* fonctions des threads lancés par le serveur */
+
+/* renvoie les cases de la grille qui ont changé */
 case_t* changements(board* old, board* new, int* nb){
     size_t taille = 0;
     for(int x = 0; x<old->w; x++){
@@ -27,6 +30,7 @@ case_t* changements(board* old, board* new, int* nb){
     return first_tab;
 }
 
+/* lance tous les threads nécessaires à la partie */
 void* start_game(void* args){
     struct start_game_args* mes_args = (struct start_game_args*)(args);
     int* partie = mes_args->partie;
@@ -135,6 +139,7 @@ void* start_game(void* args){
 
 }
 
+/* gère les demandes d'action des clients */
 void* action_request(void* args){
 
     struct recv_args* mes_args = (struct recv_args*)(args);
@@ -152,6 +157,7 @@ void* action_request(void* args){
 
     while(1){
 
+        // si le joueur est afk, on le tue
         for(size_t i = 0; i<4; ++i) {
             pthread_mutex_lock(mutex);
             clock_t last_act = joueurs[i].afk;
@@ -219,6 +225,7 @@ void* action_request(void* args){
     return NULL;
 }
 
+/* gère le chat pour 1 client */
 void *communication_tcp(void *args) {
 
     struct tcp_thread_args *mes_args = (struct tcp_thread_args *)args;
@@ -253,7 +260,7 @@ void *communication_tcp(void *args) {
                 perror("erreur recv tchat entete");
                 break;
             }
-            else if(rcv==0){//au cas ou ya pas de message
+            else if(rcv==0){//au cas où pas de message
                 break;
             }
             recu+=rcv;
@@ -263,8 +270,6 @@ void *communication_tcp(void *args) {
             continue;
         }
         
-
-
         int* msg_deformate = NULL;
         msg_deformate = deformat_entete_tchat(buf);
         assert(msg_deformate!=NULL);
@@ -377,6 +382,7 @@ void *communication_tcp(void *args) {
     return NULL;
 }
 
+/* logique du jeu et multidiffusion de la grille */
 void* game_serv(void* args){
 
     struct game_args* mes_args = (struct game_args*)(args);

@@ -1,8 +1,5 @@
 #include "formatage.h"
 
-    /*    printf(" "BYTE_TO_BINARY_PATTERN" "BYTE_TO_BINARY_PATTERN"\n",
-           BYTE_TO_BINARY(entete>>8), BYTE_TO_BINARY(entete));*/
-
 char* format_entete(uint16_t code_req, uint16_t id, uint16_t eq){
     uint16_t entete = 0;
     /*entete|=code_req; 
@@ -20,6 +17,7 @@ char* format_entete(uint16_t code_req, uint16_t id, uint16_t eq){
     return message;
 }
 
+//renvoie un tableau contenant codereq id et eq
 int* deformat_entete(char* message){
     assert(message!=NULL);
     uint16_t entete;
@@ -75,11 +73,14 @@ char* format_action(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, u
     return mess;
 }
 
+//renvoie un tableau contenant codereq id eq num et le code de l'action
 int* deformat_action(char* message){
     assert(message!=NULL);
     int* tab = malloc(5*sizeof(int));
     assert(tab!=NULL);
-    memcpy(tab, deformat_entete(message), 3*sizeof(int));
+    int* entete = deformat_entete(message);
+    memcpy(tab, entete, 3*sizeof(int));
+    free(entete);
 
     uint16_t action;
     memcpy(&action, message+2,sizeof(uint16_t));
@@ -110,12 +111,15 @@ char* format_tchat(uint16_t code_req, uint16_t id, uint16_t eq, uint8_t len, cha
     return mess;
 }
 
+//renvoie un tableau contenant codereq id eq et len
 int* deformat_entete_tchat(char* message){
     int* tab = malloc(4*sizeof(int));
     memset(tab,0,4);
     assert(tab!=NULL);
     assert(message!=NULL);
-    memcpy(tab, deformat_entete(message), 3*sizeof(int));
+    int* entete = deformat_entete(message);
+    memcpy(tab, entete, 3*sizeof(int));
+    free(entete);
 
     memcpy(tab+3, &message[2], sizeof(uint8_t));
     
@@ -143,6 +147,7 @@ char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t 
     return mess;
 }
 
+//renvoie une structure contenant l'adresse mdiff, le port mdiff et le port udp
 struct adresse_mdiff deformat_adress_mdiff(char* message){
     assert(message!=NULL);
     struct adresse_mdiff addr;
@@ -226,6 +231,7 @@ char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t n
     return mess;
 }
 
+//renvoie un tableau contenant codereq, id, eq, num et nb le nombre de case qui ont changé
 int* deformat_partialgrid_1(char* mess){
     assert(mess!=NULL);
     int * tab = malloc(2*sizeof(int));
@@ -241,7 +247,7 @@ int* deformat_partialgrid_1(char* mess){
     return tab;
 }
 
-
+//mess contient les cases et la fonctions mets à jour le plateau en fonction d'elle
 void deformat_partialgrid_2(char* mess,board * board,int nb){
     assert(mess!=NULL);
 
@@ -270,6 +276,7 @@ void deformat_partialgrid_2(char* mess,board * board,int nb){
 
 }
 
+//donne la largeur et la hauteur
 int* deformat_fullgrid_1(char* mess){
     assert(mess!=NULL);
     uint16_t num;
@@ -289,7 +296,7 @@ int* deformat_fullgrid_1(char* mess){
     size[2]=largeur;
     return size;
 }
-
+//maj de la grille en fonction des données de mess
 void deformat_fullgrid_2(char* mess, board* plateau){
     assert(mess!=NULL);
     int i=0;
