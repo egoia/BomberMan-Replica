@@ -137,11 +137,9 @@ int main(int argc, char** argv) {
         memset(buf, 0, 2);
         int rec = 0;
         while(rec<2){
-            int rcv = recv(*socket_client, buf+rec, sizeof(buf)-rec, 0);
+            int rcv = recv(*socket_client, buf+rec, 2-rec, 0);
             if (rcv < 0) {
                 perror("erreur recv integration partie");
-                close(*socket_client);
-                free(socket_client);
                 continue;
             }
             rec+=rcv;
@@ -232,7 +230,7 @@ int main(int argc, char** argv) {
 
         while(rec2<2){
             
-            int rcv = recv(*socket_client, buf_confirm+rec2, sizeof(buf_confirm)-rec2, 0);
+            int rcv = recv(*socket_client, buf_confirm+rec2, 2-rec2, 0);
             if (rcv < 0) {
                 perror("erreur recv confirmation");
                 close(*socket_client);
