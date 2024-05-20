@@ -7,12 +7,13 @@
 #include <time.h>
 #include "type.h"
 #include "gameUpdate.h"
-
+//Affichage du message que le client est en train d'écrire
 void update_input_line(line *send) {
     mvprintw(LINES - 2, 1, "Message: %s", send->data);
     move(LINES - 2, 10 + send->cursor);
     refresh();
 }
+//Supprime le message entrée par l'utilisateur (quand il presse entrée)
 void delete_input_line(line *send) {
 
     mvprintw(LINES - 2, 1, "%*s", COLS - 2, " ");
@@ -26,7 +27,7 @@ void delete_input_line(line *send) {
     // Rafraîchir l'écran pour appliquer les changements
     refresh();
 }
-
+//Affichage fin de partie en mode solo
 void afficher_joueurGagnant(int id) {
     clear();
 
@@ -42,6 +43,7 @@ void afficher_joueurGagnant(int id) {
 
     refresh();
 }
+//Affichage fin de partie en mode équipe
 
 void afficher_EquipeGagnante(int id) {
     clear();
@@ -59,6 +61,7 @@ void afficher_EquipeGagnante(int id) {
     refresh();
 }
 
+// Rafraîchit l'affichage avec les mise à jour du board et du chat
 void refresh_game_affichage(board* b, line* send,Chat* chat,int equipe) {
     // maj grid
     int x,y;
@@ -146,7 +149,7 @@ void refresh_game_affichage(board* b, line* send,Chat* chat,int equipe) {
     attroff(COLOR_PAIR(1)); 
     refresh(); // maj du terminal
 }
-
+//Fonction pour initialiser ncurses
 void init_View(){
  // NOTE: All ncurses operations (getch, mvaddch, refresh, etc.) must be done on the same thread.
     initscr(); /* Start curses mode */

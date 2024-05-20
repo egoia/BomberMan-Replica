@@ -59,6 +59,7 @@ int action_valide(action a, board * b,joueur * j){
     else return -1;
 }
 
+//Fonction qui gère les touches entrée par l'utilisateur 
 int control(line* l) {
     int c;
     int prev_c = ERR;

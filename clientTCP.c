@@ -1,4 +1,7 @@
 #include "clientTCP.h"
+/*fonction qui initialise la socket TCP et 
+renvoie une structure contenant les valeurs de l'entete le portUdp et multidiffusé et l'adresse */
+
 
 struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* sock) { 
     // Initialisation des structures addrinfo
@@ -32,9 +35,10 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
     printf("Connecté\n");
     freeaddrinfo(r);
 
-    // Envoi des données
+    // Envoi des données de l'entete
     char* buf = format_entete(codereq, 0, 0);
     int envoi = 0;
+
     while(envoi<2) {
       int env = send(*sock, buf+envoi, 2-envoi, 0);
       
@@ -48,7 +52,7 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
     }
     free(buf);
     
-    // Réception des données
+    // Réception du premier message 
     char buf2[22];
     size_t recu = 0;
     while (recu < 22) {

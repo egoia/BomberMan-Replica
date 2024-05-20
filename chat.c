@@ -1,12 +1,12 @@
 #include "chat.h"
-
+//On initialise tout le chat
 void init_chat(Chat *chat) {
     chat->message_count = 0;
     for (int i = 0; i < MAX_MESSAGES; i++) {
         memset(chat->messages[i], 0, MAX_MESSAGE_LENGTH);
     }
 }
-
+//Fonction qui ajoute un message au chat
 void add_message(Chat *chat, const char *message) {
     if (chat->message_count < MAX_MESSAGES) {
         strncpy(chat->messages[chat->message_count], message, MAX_MESSAGE_LENGTH - 1);
