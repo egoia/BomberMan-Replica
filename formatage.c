@@ -149,7 +149,9 @@ struct adresse_mdiff deformat_adress_mdiff(char* message){
     addr.portUDP=0;
     addr.portmdiff=0;
 
-    memcpy(addr.entete, deformat_entete(message), 3*sizeof(int));
+    int* entete=deformat_entete(message); 
+    memcpy(addr.entete, entete, 3*sizeof(int));
+    free(entete);
 
     uint16_t portUDP;
     memcpy(&portUDP, message+2,sizeof(uint16_t));

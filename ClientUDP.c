@@ -45,6 +45,7 @@ void *send_data(void *arg) {
                     close(data->sockTCP);
                     free(data->partie_en_cours);
                     free(data->j);
+                    free(bufChat);
                     close(sock);
                     free(data);
                     exit(1);
@@ -69,6 +70,7 @@ void *send_data(void *arg) {
             int sent = sendto(sock, message, 4, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
             if (sent < 0) {
                 perror("sendto failed");
+                free(message);
                 break;
             } 
 
