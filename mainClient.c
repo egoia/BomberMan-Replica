@@ -12,6 +12,9 @@
 #include "formatage.h"
 #include "clientUDP.h"
 #include "chat.h"
+
+#include <errno.h>
+
 struct chatRecv{
   int *sockTCP;
   bool *partie_en_cours;
@@ -35,22 +38,32 @@ void* thread_chat(void* arg){
       int recu = 0;
       char* entete=malloc(3*sizeof(char));
       memset(entete,0,3);
-      while(recu<3){
-        int rcv=recv(*sock,entete+recu,3-recu,0);
+      while(recu<2){
+        int rcv=recv(*sock,entete+recu,2-recu,MSG_DONTWAIT);
         if (rcv < 0) {
-                perror("erreur recv tchat ");
-                continue;
+          if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                    // il n'y a rien a lire
+                    break;
+          }
+          perror("erreur recv tchat ");
+          continue;
         }
+        
         recu+=rcv;
       }
+      
+      if(recu==0)continue;
       recu=0;
       
-      int * enteteChat=deformat_entete_tchat(entete);
-      int len=enteteChat[3];
-      if(enteteChat[0]==13||enteteChat[0]==14){   
+      int * enteteDeform=deformat_entete(entete);
+      if(enteteDeform[0]==13||enteteDeform[0]==14){ 
+        recv(*sock,entete+2,1,0);
+        int * enteteChat=deformat_entete_tchat(entete);
+        int len=enteteChat[3];  
         char* message=malloc(len*sizeof(char));
+        //fprintf(stderr, "ligne 64\n");
         memset(message,0,len);
-        while(recu<len){      
+        while(recu<len){ 
           int rcv=recv(*sock,message+recu,len-recu,0);
           if (rcv < 0) {
                   perror("erreur recv tchat ");
@@ -58,30 +71,43 @@ void* thread_chat(void* arg){
           }       
           recu+=rcv;
         }
+        //fprintf(stderr, "ligne 74\n");
         char buf[len+11];
         memset(buf,0,len+11);
         sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
+        pthread_mutex_lock(&verrou);
         add_message(data->chat,buf);
-        
+        pthread_mutex_unlock(&verrou);
+        //fprintf(stderr, "ligne 81\n");
         free(message);
         free(entete);
+        free(enteteDeform);
         free(enteteChat);
       }
-      else if(entete[0]==15){
+      else if(enteteDeform[0]==15){
+        fprintf(stderr, "ligne 88\n");
+        pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
-        afficher_joueurGagnant(entete[1]);
+        
+        afficher_joueurGagnant(enteteDeform[1]);
+        pthread_mutex_unlock(&verrou);
+        free(enteteDeform);
         free(entete);
       }
-      else if(entete[0]==16){
+      else if(enteteDeform[0]==16){
+        fprintf(stderr, "ligne 98\n");
+        pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
-        afficher_EquipeGagnante(entete[2]);
+        
+        afficher_EquipeGagnante(enteteDeform[2]);
+        pthread_mutex_unlock(&verrou);
+        free(enteteDeform);
         free(entete);
-      }  
-  } 
-  free(data->partie_en_cours);
-  free(data->chat);
-  close(*sock);
-  free(sock);
+      }
+  
+
+      
+  }
   free(data);
   return NULL;
 }
@@ -112,7 +138,8 @@ int main(int argc, char* argv[])
     player->posJ=p;
     player->id=entete[1];
     player->eq=entete[2];
-    fprintf(stderr, "EQ : %d", entete[2]);
+    if(codereq==2) fprintf(stderr, "ID EQUIPE : %d", entete[2]);
+    if(codereq==1) fprintf(stderr, "ID JOUEUR : %d", entete[1]);
     board* b = malloc(sizeof(board));
     bool* partie_en_cours = malloc(sizeof(bool));
     *(partie_en_cours) = true;
@@ -169,6 +196,7 @@ int main(int argc, char* argv[])
       
       int recv=recvfrom(*sockMult,bufMessage,size,0,NULL,NULL);
       if(recv<0){
+        
         perror("recv");
         exit(1);
       }
@@ -198,15 +226,23 @@ int main(int argc, char* argv[])
 
     //mise a jour de la grille
     while (true) {
+      pthread_mutex_lock(&verrou);
         if(!(*(partie_en_cours))){
+          pthread_mutex_unlock(&verrou);
           break;
       }
+      pthread_mutex_unlock(&verrou);
         memset(bufMessage, 0, size);
         int len = recvfrom(*sockMult, bufMessage, size, MSG_DONTWAIT , (struct sockaddr*)&client_addr, &addr_len);
         if (len < 0) {
+            if(errno == EAGAIN || errno == EWOULDBLOCK) {
+                    // il n'y a rien a lire
+                    continue;
+            }
+            //perror("recvfrom failed");
             continue;
         }
-
+        
         int* entete = deformat_entete(bufMessage);
         if(entete[0]==11) {
           
@@ -238,14 +274,24 @@ int main(int argc, char* argv[])
           refresh_game_affichage(b, textSend,chat,atoi(argv[3]));
           pthread_mutex_unlock(&verrou);
     }
+    
+    sleep(5);
     free_board(b);
     pthread_mutex_lock(&verrou);
     curs_set(1); // curseur visible
     endwin(); 
     pthread_mutex_unlock(&verrou);
   
-    free(player); free(textSend); free(b);free(chat);
-
+    free(player); 
+    free(textSend);
+    free(b);
+    free(chat);
+    close(*sock);
+    free(sock);
+    free(partie_en_cours);
+    close(*sockMult);
+    free(sockMult);
+    fprintf(stderr, "Fin de la partie\n");
     return 0;
 }
 
