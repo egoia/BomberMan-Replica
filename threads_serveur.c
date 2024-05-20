@@ -1,4 +1,5 @@
 #include "threads_serveur.h"
+#include <assert.h>
 
 case_t* changements(board* old, board* new, int* nb){
     size_t taille = 0;
@@ -10,6 +11,7 @@ case_t* changements(board* old, board* new, int* nb){
         }
     }
     struct case_t* first_tab = malloc(taille*sizeof(case_t));
+    assert(first_tab!=NULL);
     int cpt = 0;
     for(int x = 0; x<old->w; x++){
         for(int y = 0; y<old->h; y++){
@@ -36,10 +38,12 @@ void* start_game(void* args){
     pthread_t les_threads[6];
 
     bool* is_enCours = malloc(sizeof(bool));
+    assert(is_enCours!=NULL);
     *is_enCours = true;
     
     pthread_mutex_t *mutex;
     mutex = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+    assert(mutex!=NULL);
     if(pthread_mutex_init(mutex, NULL)!=0){
         perror("Initialisation de mutex");
         exit(EXIT_FAILURE);
@@ -47,19 +51,19 @@ void* start_game(void* args){
     
     pthread_mutex_t *mutex_tchat;
     mutex_tchat = (pthread_mutex_t *)malloc(sizeof(pthread_mutex_t));
+    assert(mutex_tchat!=NULL);
     if(pthread_mutex_init(mutex_tchat, NULL)!=0) {
         perror("Initialisation de mutex_tchat");
         exit(EXIT_FAILURE);
     }
     
     struct tcp_thread_args *mes_args_tcp = malloc(sizeof(struct tcp_thread_args)*4);
-    if (mes_args_tcp == NULL) {
-            perror("Malloc failed for mes_args");
-            exit(EXIT_FAILURE);
-    }
+    assert(mes_args_tcp!=NULL);
     
     struct board* plateau = malloc(sizeof(board));
+    assert(plateau!=NULL);
     struct joueur* joueurs = setup_board(plateau);
+    assert(joueurs!=NULL);
 
     for(size_t i = 0; i<4; ++i) {
         (mes_args_tcp+i)->partie = partie;
@@ -76,6 +80,7 @@ void* start_game(void* args){
     }
 
     struct game_args *partie_args = malloc(sizeof(struct game_args));
+    assert(partie_args!=NULL);
     
     partie_args->socket_mdiff = sock_mdiff;
     partie_args->addr_mdiff = sock_adresse_mdiff;
@@ -85,6 +90,7 @@ void* start_game(void* args){
     partie_args->plateau = plateau;
     partie_args->is_partie_equipe=is_equipe;
     action* actions = malloc(sizeof(action)*8);
+    assert(actions!=NULL);
     for(int i =0; i<8; i++){
         (*(actions+i)).code=-1;
     }
@@ -97,6 +103,7 @@ void* start_game(void* args){
 
     //thread reception données
     struct recv_args *req_args = malloc(sizeof(struct recv_args));
+    assert(req_args!=NULL);
     
     req_args->sock_udp = sock_udp;
     req_args->partie_en_cours = is_enCours;
@@ -136,6 +143,12 @@ void* action_request(void* args){
     pthread_mutex_t* mutex = mes_args->mutex;
     bool* partie_en_cours = mes_args->partie_en_cours;
     joueur* joueurs = mes_args->joueurs;
+
+    for(size_t i =0; i<4; ++i) {
+        pthread_mutex_lock(mutex);
+        joueurs[i].afk = clock();
+        pthread_mutex_unlock(mutex);
+    }
 
     while(1){
 
@@ -226,6 +239,7 @@ void *communication_tcp(void *args) {
         }
         pthread_mutex_unlock(mutex);
         char* buf = malloc(3);
+        assert(buf!=NULL);
         int recu = 0;
         while(recu<3) {
             pthread_mutex_lock(mutex_tchat);
@@ -245,15 +259,21 @@ void *communication_tcp(void *args) {
             recu+=rcv;
         }
         if(recu==0){
+            free(buf);
             continue;
         }
+        
 
 
-        int* msg_deformate = deformat_entete_tchat(buf);
+        int* msg_deformate = NULL;
+        msg_deformate = deformat_entete_tchat(buf);
+        assert(msg_deformate!=NULL);
         free(buf);
         int len = msg_deformate[3];
         char* buf2 = malloc(len);
+        assert(buf2!=NULL);
         recu = 0;
+        
         while(recu<len) {
             pthread_mutex_lock(mutex_tchat);
             int rcv = recv(sock, buf2+recu, len-recu, 0);
@@ -291,7 +311,6 @@ void *communication_tcp(void *args) {
             char* message = format_tchat(codereq, msg_deformate[1], msg_deformate[2], len, buf2);
             free(buf2);
             for(size_t i = msg_deformate[2]*2; i<msg_deformate[2]*2+2; ++i) {
-                fprintf(stderr, "envoyage\n");
                 if (i!=id) {
                     int env = 0;
                     pthread_mutex_lock(mutex_tchat);
@@ -361,13 +380,15 @@ void *communication_tcp(void *args) {
 void* game_serv(void* args){
 
     struct game_args* mes_args = (struct game_args*)(args);
-
+    assert(mes_args!=NULL);
     struct board* plateau = mes_args->plateau;
     struct joueur* joueurs = mes_args->joueurs;
     bool is_partie_equipe = mes_args->is_partie_equipe;
     
     struct board* delay_board = malloc(sizeof(board));
+    assert(delay_board!=NULL);
     delay_board->grid = malloc(plateau->h*plateau->w);
+    assert(delay_board->grid!=NULL);
     memcpy(delay_board->grid, plateau->grid, plateau->h*plateau->w);
     delay_board->h=plateau->h;
     delay_board->w=plateau->w;
@@ -378,6 +399,8 @@ void* game_serv(void* args){
     clock_t time_at_freq=clock();
     clock_t time_at_sec=clock()-CLOCKS_PER_SEC; // soustraction pour que la boucle envoie le plateau entier dès la première itération
     int num = 0;
+
+    assert(joueurs!=NULL);
 
     while(1){
         int nb_morts=0;
@@ -443,6 +466,7 @@ void* game_serv(void* args){
             
             //send partial board
             int* nb = malloc(sizeof(int));
+            assert(nb!=NULL);
             *nb = -1;
             case_t* changes = changements(plateau,delay_board,nb);
             char* message = format_partialgrid(12,0,0,num,*nb,changes);
@@ -450,6 +474,9 @@ void* game_serv(void* args){
             int taille_partial_grid = 5+3*(*nb);
             int envoye = sendto(mes_args->socket_mdiff, message, taille_partial_grid, 0, (struct sockaddr *)&(mes_args->addr_mdiff), sizeof((mes_args->addr_mdiff)));
             if (envoye < 0) {
+                free(changes);
+                free(message);
+                free(nb);
                 perror("erreur send partial grid");
                 break;
             }

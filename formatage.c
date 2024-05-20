@@ -14,16 +14,19 @@ char* format_entete(uint16_t code_req, uint16_t id, uint16_t eq){
 
     entete = htons(entete);
     char* message = malloc(2);
+    assert(message!=NULL);
     memset(message, 0, 2);
     memcpy(message, &entete, sizeof(uint16_t));
     return message;
 }
 
 int* deformat_entete(char* message){
+    assert(message!=NULL);
     uint16_t entete;
     memcpy(&entete, message, sizeof(uint16_t));
     entete = ntohs(entete);
     int* tab = malloc(3*sizeof(int));
+    assert(tab!=NULL);
     /*
     //on recupere les 13 premiers bits du message
     uint16_t code_req = (entete<<3);
@@ -56,6 +59,7 @@ void affiche_hexa(char* message, int t){
 
 char* format_action(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint16_t action){
     char* mess = malloc(4);
+    assert(mess!=NULL);
     memset(mess, 0, 4);
 
     char* entete = format_entete(code_req,id,eq);
@@ -72,7 +76,9 @@ char* format_action(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, u
 }
 
 int* deformat_action(char* message){
+    assert(message!=NULL);
     int* tab = malloc(5*sizeof(int));
+    assert(tab!=NULL);
     memcpy(tab, deformat_entete(message), 3*sizeof(int));
 
     uint16_t action;
@@ -90,6 +96,7 @@ int* deformat_action(char* message){
 char* format_tchat(uint16_t code_req, uint16_t id, uint16_t eq, uint8_t len, char* data){
     //data doit finir par \0
     char* mess = malloc(3+len);
+    assert(mess!=NULL);
     memset(mess, 0, 3+len);
 
     char* entete = format_entete(code_req,id,eq);
@@ -105,15 +112,19 @@ char* format_tchat(uint16_t code_req, uint16_t id, uint16_t eq, uint8_t len, cha
 
 int* deformat_entete_tchat(char* message){
     int* tab = malloc(4*sizeof(int));
+    memset(tab,0,4);
+    assert(tab!=NULL);
+    assert(message!=NULL);
     memcpy(tab, deformat_entete(message), 3*sizeof(int));
 
     memcpy(tab+3, &message[2], sizeof(uint8_t));
-
+    
     return tab;
 }
 
 char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t portUDP, uint16_t portmdiff, char* adresse){
     char* mess = malloc(22);
+    assert(mess!=NULL);
     memset(mess, 0, 22);
 
     char* entete = format_entete(code_req,id,eq);
@@ -133,11 +144,14 @@ char* format_adress_mdiff(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t 
 }
 
 struct adresse_mdiff deformat_adress_mdiff(char* message){
+    assert(message!=NULL);
     struct adresse_mdiff addr;
     addr.portUDP=0;
     addr.portmdiff=0;
 
-    memcpy(addr.entete, deformat_entete(message), 3*sizeof(int));
+    int* entete=deformat_entete(message); 
+    memcpy(addr.entete, entete, 3*sizeof(int));
+    free(entete);
 
     uint16_t portUDP;
     memcpy(&portUDP, message+2,sizeof(uint16_t));
@@ -156,6 +170,7 @@ struct adresse_mdiff deformat_adress_mdiff(char* message){
 
 char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, board* plateau){
     char* mess = malloc(6 + (plateau->h * plateau->w));
+    assert(mess!=NULL);
     memset(mess, 0, 6 + (plateau->h * plateau->w) );
 
     char* entete = format_entete(code_req,id,eq);
@@ -185,6 +200,7 @@ char* format_fullgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num,
 
 char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t num, uint8_t nb, case_t* changements){
     char* mess = malloc(5+3*nb);
+    assert(mess!=NULL);
     memset(mess, 0, 5+3*nb);
     char* entete = format_entete(code_req,id,eq);
     memcpy(mess, entete, sizeof(uint16_t));
@@ -211,7 +227,9 @@ char* format_partialgrid(uint16_t code_req, uint16_t id, uint16_t eq, uint16_t n
 }
 
 int* deformat_partialgrid_1(char* mess){
+    assert(mess!=NULL);
     int * tab = malloc(2*sizeof(int));
+    assert(tab!=NULL);
     uint16_t num;
     memcpy(&num,mess+2,2);
     memcpy(&num,mess+2,2);
@@ -225,6 +243,7 @@ int* deformat_partialgrid_1(char* mess){
 
 
 void deformat_partialgrid_2(char* mess,board * board,int nb){
+    assert(mess!=NULL);
 
     int i=0;
     for(int j = 0; j<nb; j++){
@@ -252,6 +271,7 @@ void deformat_partialgrid_2(char* mess,board * board,int nb){
 }
 
 int* deformat_fullgrid_1(char* mess){
+    assert(mess!=NULL);
     uint16_t num;
     memcpy(&num, mess+2,sizeof(uint16_t));
     num = ntohs(num);
@@ -263,6 +283,7 @@ int* deformat_fullgrid_1(char* mess){
     memcpy(&largeur, mess+1,sizeof(uint8_t));
 
     int * size=malloc(3*sizeof(int));
+    assert(size!=NULL);
     size[0]=num;
     size[1]=hauteur;
     size[2]=largeur;
@@ -270,6 +291,7 @@ int* deformat_fullgrid_1(char* mess){
 }
 
 void deformat_fullgrid_2(char* mess, board* plateau){
+    assert(mess!=NULL);
     int i=0;
     for(int y = 0; y<plateau->h; y++){
         for(int x = 0; x<plateau->w; x++){

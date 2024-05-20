@@ -45,6 +45,7 @@ void *send_data(void *arg) {
                     close(data->sockTCP);
                     free(data->partie_en_cours);
                     free(data->j);
+                    free(bufChat);
                     close(sock);
                     free(data);
                     exit(1);
@@ -69,6 +70,7 @@ void *send_data(void *arg) {
             int sent = sendto(sock, message, 4, 0, (struct sockaddr*)&server_addr, sizeof(server_addr));
             if (sent < 0) {
                 perror("sendto failed");
+                free(message);
                 break;
             } 
 
@@ -145,11 +147,7 @@ void connexion_udp(int sockTCP,int port,char* addr,joueur* j,line * text, int co
     inet_pton(AF_INET6, addr, &local_addr1.sin6_addr);
 
     dataSend *dataS = malloc(sizeof(dataSend));
-    if (dataS == NULL) {
-        perror("Malloc failed");
-        close(sockSend);
-        exit(EXIT_FAILURE);
-    }
+    assert(dataS!=NULL);
     dataS->j = j;
     dataS->sock_send = sockSend;
     dataS->server_addr = local_addr1;

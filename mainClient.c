@@ -37,6 +37,7 @@ void* thread_chat(void* arg){
       pthread_mutex_unlock(&verrou);
       int recu = 0;
       char* entete=malloc(3*sizeof(char));
+      assert(entete!=NULL);
       memset(entete,0,3);
       while(recu<2){
         int rcv=recv(*sock,entete+recu,2-recu,MSG_DONTWAIT);
@@ -52,40 +53,50 @@ void* thread_chat(void* arg){
         recu+=rcv;
       }
       
-      if(recu==0)continue;
+      if(recu==0){
+        free(entete);
+        continue;
+      }
       recu=0;
       
       int * enteteDeform=deformat_entete(entete);
       if(enteteDeform[0]==13||enteteDeform[0]==14){ 
         recv(*sock,entete+2,1,0);
-        int * enteteChat=deformat_entete_tchat(entete);
+        int* enteteChat = NULL;
+        enteteChat = deformat_entete_tchat(entete);
+        assert(enteteChat!=NULL);
         int len=enteteChat[3];  
         char* message=malloc(len*sizeof(char));
-        //fprintf(stderr, "ligne 64\n");
-        memset(message,0,len);
+        assert(message!=NULL);
         while(recu<len){ 
           int rcv=recv(*sock,message+recu,len-recu,0);
           if (rcv < 0) {
+                 free(message);
+                free(entete);
+                free(enteteDeform);
+                free(enteteChat);
                   perror("erreur recv tchat ");
                   continue;
           }       
           recu+=rcv;
         }
-        //fprintf(stderr, "ligne 74\n");
-        char buf[len+11];
+        
+        char* buf=malloc(len+11);
+        assert(buf!=NULL);
         memset(buf,0,len+11);
-        sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
+        
+        snprintf(buf,len+11,"Joueur %d : %s",enteteChat[1],message);
         pthread_mutex_lock(&verrou);
         add_message(data->chat,buf);
+
         pthread_mutex_unlock(&verrou);
-        //fprintf(stderr, "ligne 81\n");
         free(message);
         free(entete);
+        free(buf);
         free(enteteDeform);
         free(enteteChat);
       }
       else if(enteteDeform[0]==15){
-        fprintf(stderr, "ligne 88\n");
         pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
         
@@ -95,7 +106,6 @@ void* thread_chat(void* arg){
         free(entete);
       }
       else if(enteteDeform[0]==16){
-        fprintf(stderr, "ligne 98\n");
         pthread_mutex_lock(&verrou);
         *(data->partie_en_cours)=false;
         
@@ -104,9 +114,7 @@ void* thread_chat(void* arg){
         free(enteteDeform);
         free(entete);
       }
-  
 
-      
   }
   free(data);
   return NULL;
@@ -122,6 +130,7 @@ int main(int argc, char* argv[])
     char* hostname = argv[1];
     int codereq = atoi(argv[3]);
     int* sock = malloc(sizeof(int));
+    assert(sock!=NULL);
     //Connexion TCP
     struct adresse_mdiff addr=socket_client(port,hostname,codereq,sock);
 
@@ -132,6 +141,7 @@ int main(int argc, char* argv[])
     int* entete=addr.entete;
 
     joueur* player=malloc(sizeof(joueur));
+    assert(player!=NULL);
 
     pos p ;
     p.x = 0; p.y = 0;
@@ -144,13 +154,16 @@ int main(int argc, char* argv[])
     bool* partie_en_cours = malloc(sizeof(bool));
     *(partie_en_cours) = true;
     line* textSend = malloc(sizeof(line));
+    assert(textSend!=NULL);
     textSend->cursor = 0;
     memset(textSend->data,0,TEXT_SIZE);
     
     Chat* chat=malloc(sizeof(Chat));
+    assert(chat!=NULL);
     init_chat(chat);
     pthread_t recvChat_thread;
     struct chatRecv* allChat=malloc(sizeof(struct chatRecv));
+    assert(allChat!=NULL);
     allChat->sockTCP=sock;
     allChat->partie_en_cours=partie_en_cours;
     allChat->chat=chat;
@@ -167,6 +180,7 @@ int main(int argc, char* argv[])
     }
   
     int* sockMult=malloc(sizeof(int));
+    assert(sockMult!=NULL);
     struct sockaddr_in6 client_addr=connexion_multicast(portMdiff,addresse,sockMult);
     
     //connexion udp pour l'envoie de message
@@ -175,16 +189,18 @@ int main(int argc, char* argv[])
     int envoi = 0;
     while(envoi<2) {
       
-      int env = send(*sock, buf+envoi, sizeof(buf)-envoi, 0);
+      int env = send(*sock, buf+envoi, 2-envoi, 0);
       
       if(env == -1) {
         perror("Erreur send");
         close(*sock);
         free(sock);
+        free(buf);
         exit(1);
       }
       envoi+=env;
     }
+    free(buf);
     //on attend de recevoir la première grille complète
 
     setup_board(b);
@@ -209,9 +225,7 @@ int main(int argc, char* argv[])
       }
       free(enteteGrid);
     }
-  
-    free(buf);
-    int num_requete;
+    int num_requete=0;
     
     deformat_fullgrid_2(bufMessage, b);
     pthread_mutex_lock(&verrou);
@@ -269,6 +283,7 @@ int main(int argc, char* argv[])
             deformat_partialgrid_2(bufMessage,b,nb_cases);
           }
         }
+        free(entete);
 
           pthread_mutex_lock(&verrou);
           refresh_game_affichage(b, textSend,chat,atoi(argv[3]));
