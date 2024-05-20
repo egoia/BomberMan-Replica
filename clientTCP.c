@@ -41,7 +41,7 @@ struct adresse_mdiff socket_client(char* port, char* address, int codereq,int* s
       if(env == -1) {
         perror("Erreur send");
         close(*sock);
-        //free(sock);
+        free(buf);
         exit(1);
       }
       envoi+=env;

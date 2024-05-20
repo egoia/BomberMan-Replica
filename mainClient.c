@@ -108,9 +108,7 @@ void* thread_chat(void* arg){
         free(enteteDeform);
         free(entete);
       }
-  
 
-      
   }
   free(data);
   return NULL;
@@ -195,6 +193,7 @@ int main(int argc, char* argv[])
       }
       envoi+=env;
     }
+    free(buf);
     //on attend de recevoir la première grille complète
 
     setup_board(b);
@@ -220,7 +219,6 @@ int main(int argc, char* argv[])
       free(enteteGrid);
     }
   
-    free(buf);
     int num_requete;
     
     deformat_fullgrid_2(bufMessage, b);
