@@ -5,15 +5,18 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <assert.h>
 #include "board.h"
 #define WIDTH 16
 #define HEIGHT 16
 
 
 struct joueur* setup_board(board* board) {
+    assert(board!=NULL);
     board->h = HEIGHT; // 2 lignes pour la bordure 1 pour le chat
     board->w =  WIDTH; // 2 colonnes pour bordure
     board->grid = calloc((board->w)*(board->h),sizeof(char));
+    assert(board->grid!=NULL);
     srand(time(NULL)); // Initialise le generateur de nombres aléatoires
     for(int i =0;i<board->w;i++){
         for(int j =0;j<board->h;j++){
@@ -66,30 +69,33 @@ struct joueur* setup_board(board* board) {
     set_grid(board,w-1,h-4,0);
 
     struct joueur* joueurs = malloc(4*sizeof(joueur));
+    assert(joueurs!=NULL);
     for(int i = 0; i<4; i++){
-        *(joueurs+i)=new_joueur(i,w,h);
+        joueur* j = new_joueur(i,w,h);
+        *(joueurs+i)=*j;
+        free(j);
     }
 
     return joueurs;
 }
 
-struct joueur new_joueur(int id, int w, int h){
-    struct joueur j;
-    j.id=id;
+struct joueur* new_joueur(int id, int w, int h){
+    struct joueur* j = malloc(sizeof(joueur));
+    j->id=id;
 
     switch(id){
-        case 0: j.eq=0; j.posJ.x=0; j.posJ.y=0; break;
-        case 1: j.eq=0; j.posJ.x=0; j.posJ.y=h-1; break;
-        case 2: j.eq=1; j.posJ.x=w-1; j.posJ.y=0; break;
-        case 3: j.eq=1; j.posJ.x=w-1; j.posJ.y=h-1; break;
+        case 0: j->eq=0; j->posJ.x=0; j->posJ.y=0; break;
+        case 1: j->eq=0; j->posJ.x=0; j->posJ.y=h-1; break;
+        case 2: j->eq=1; j->posJ.x=w-1; j->posJ.y=0; break;
+        case 3: j->eq=1; j->posJ.x=w-1; j->posJ.y=h-1; break;
     }
 
     struct bombe b1;
     b1.status=0;
     struct bombe b2;
     b2.status=0;
-    j.listeBombe[0]=b1;
-    j.listeBombe[1]=b2;
+    j->listeBombe[0]=b1;
+    j->listeBombe[1]=b2;
 
     return j;
 }

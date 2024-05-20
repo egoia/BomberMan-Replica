@@ -11,6 +11,7 @@
 #include <stdbool.h>
 #include "board.h"
 #include "type.h"
+#include <assert.h>
 
 
 #define BYTE_TO_BINARY_PATTERN "%c%c%c%c%c%c%c%c"

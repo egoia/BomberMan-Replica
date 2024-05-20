@@ -37,6 +37,7 @@ void* thread_chat(void* arg){
       pthread_mutex_unlock(&verrou);
       int recu = 0;
       char* entete=malloc(3*sizeof(char));
+      assert(entete!=NULL);
       memset(entete,0,3);
       while(recu<2){
         int rcv=recv(*sock,entete+recu,2-recu,MSG_DONTWAIT);
@@ -52,7 +53,10 @@ void* thread_chat(void* arg){
         recu+=rcv;
       }
       
-      if(recu==0)continue;
+      if(recu==0){
+        free(entete);
+        continue;
+      }
       recu=0;
       
       int * enteteDeform=deformat_entete(entete);
@@ -61,7 +65,7 @@ void* thread_chat(void* arg){
         int * enteteChat=deformat_entete_tchat(entete);
         int len=enteteChat[3];  
         char* message=malloc(len*sizeof(char));
-        //fprintf(stderr, "ligne 64\n");
+        assert(message!=NULL);
         memset(message,0,len);
         while(recu<len){ 
           int rcv=recv(*sock,message+recu,len-recu,0);
@@ -71,7 +75,7 @@ void* thread_chat(void* arg){
           }       
           recu+=rcv;
         }
-        //fprintf(stderr, "ligne 74\n");
+        
         char buf[len+11];
         memset(buf,0,len+11);
         sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
@@ -122,6 +126,7 @@ int main(int argc, char* argv[])
     char* hostname = argv[1];
     int codereq = atoi(argv[3]);
     int* sock = malloc(sizeof(int));
+    assert(sock!=NULL);
     //Connexion TCP
     struct adresse_mdiff addr=socket_client(port,hostname,codereq,sock);
 
@@ -132,6 +137,7 @@ int main(int argc, char* argv[])
     int* entete=addr.entete;
 
     joueur* player=malloc(sizeof(joueur));
+    assert(player!=NULL);
 
     pos p ;
     p.x = 0; p.y = 0;
@@ -144,13 +150,16 @@ int main(int argc, char* argv[])
     bool* partie_en_cours = malloc(sizeof(bool));
     *(partie_en_cours) = true;
     line* textSend = malloc(sizeof(line));
+    assert(textSend!=NULL);
     textSend->cursor = 0;
     memset(textSend->data,0,TEXT_SIZE);
     
     Chat* chat=malloc(sizeof(Chat));
+    assert(chat!=NULL);
     init_chat(chat);
     pthread_t recvChat_thread;
     struct chatRecv* allChat=malloc(sizeof(struct chatRecv));
+    assert(allChat!=NULL);
     allChat->sockTCP=sock;
     allChat->partie_en_cours=partie_en_cours;
     allChat->chat=chat;
@@ -167,6 +176,7 @@ int main(int argc, char* argv[])
     }
   
     int* sockMult=malloc(sizeof(int));
+    assert(sockMult!=NULL);
     struct sockaddr_in6 client_addr=connexion_multicast(portMdiff,addresse,sockMult);
     
     //connexion udp pour l'envoie de message
@@ -175,7 +185,7 @@ int main(int argc, char* argv[])
     int envoi = 0;
     while(envoi<2) {
       
-      int env = send(*sock, buf+envoi, sizeof(buf)-envoi, 0);
+      int env = send(*sock, buf+envoi, 2-envoi, 0);
       
       if(env == -1) {
         perror("Erreur send");

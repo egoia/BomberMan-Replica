@@ -44,6 +44,7 @@ char* new_adress_mdiff(int i){
     snprintf(suf_add_mdiff, sizeof(suf_add_mdiff), "%x", i);
 
     char* add_mdiff = malloc(INET6_ADDRSTRLEN);
+    assert(add_mdiff!=NULL);
     snprintf(add_mdiff, INET6_ADDRSTRLEN, "%s%s", PREF_MULTICAST_ADDR, suf_add_mdiff);
     return add_mdiff;
 }
@@ -92,9 +93,11 @@ int main(int argc, char** argv) {
 
     // Création socket client
     int* partie_solo = malloc(4*sizeof(int));
+    assert(partie_solo!=NULL);
     int nbj_solo = 0;
 
     int* partie_equipe = malloc(4*sizeof(int));
+    assert(partie_equipe!=NULL);
     int nbj_ekip = 0;
 
     // Serveurs UDP
@@ -124,6 +127,7 @@ int main(int argc, char** argv) {
     while(1) {
         
         int* socket_client = malloc(sizeof(int));
+        assert(socket_client!=NULL);
         
         *(socket_client) = accept(socket_serveur, NULL, NULL);
 
@@ -134,6 +138,7 @@ int main(int argc, char** argv) {
         }
         
         char* buf = malloc(2); // 16 bits 2 octets
+        assert(buf!=NULL);
         memset(buf, 0, 2);
         int rec = 0;
         while(rec<2){
@@ -159,6 +164,7 @@ int main(int argc, char** argv) {
                 port_UDP_solo = port;
 
                 partie_solo = malloc(4*sizeof(int));
+                assert(partie_solo!=NULL);
                 nbj_solo = 0;
 
                 port = (port!=65535) ? port+1 : 49152;
@@ -193,6 +199,7 @@ int main(int argc, char** argv) {
                 port_UDP_equipe = port;
 
                 partie_equipe = malloc(4*sizeof(int));
+                assert(partie_equipe!=NULL);
                 nbj_ekip = 0;
 
                 port = (port!=65535) ? port+1 : 49152;
@@ -226,6 +233,7 @@ int main(int argc, char** argv) {
 
         // Réception confirmation du joueur
         char* buf_confirm = malloc(2);
+        assert(buf_confirm!=NULL);
         int rec2 = 0;
 
         while(rec2<2){
@@ -233,8 +241,6 @@ int main(int argc, char** argv) {
             int rcv = recv(*socket_client, buf_confirm+rec2, 2-rec2, 0);
             if (rcv < 0) {
                 perror("erreur recv confirmation");
-                close(*socket_client);
-                free(socket_client);
                 continue;
             }
             rec2+=rcv;
@@ -252,6 +258,7 @@ int main(int argc, char** argv) {
                 //thread start game
                 pthread_t thread;
                 struct start_game_args *mes_args = malloc(sizeof(struct start_game_args));
+                assert(mes_args!=NULL);
                 mes_args->partie = partie_solo;
                 mes_args->sock_udp = sock_udp_solo;
                 mes_args->sock_mdiff = sock_mdiff_solo;
@@ -269,6 +276,7 @@ int main(int argc, char** argv) {
                 //thread start game
                 pthread_t thread;
                 struct start_game_args *mes_args = malloc(sizeof(struct start_game_args));
+                assert(mes_args!=NULL);
                 
                 mes_args->partie = partie_equipe;
                 mes_args->sock_udp = sock_udp_equipe;

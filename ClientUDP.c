@@ -145,11 +145,7 @@ void connexion_udp(int sockTCP,int port,char* addr,joueur* j,line * text, int co
     inet_pton(AF_INET6, addr, &local_addr1.sin6_addr);
 
     dataSend *dataS = malloc(sizeof(dataSend));
-    if (dataS == NULL) {
-        perror("Malloc failed");
-        close(sockSend);
-        exit(EXIT_FAILURE);
-    }
+    assert(dataS!=NULL);
     dataS->j = j;
     dataS->sock_send = sockSend;
     dataS->server_addr = local_addr1;
