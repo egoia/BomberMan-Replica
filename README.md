@@ -1,8 +1,8 @@
 # Projet Réseaux
 
 ## Compilation
-    Serveur : make serveur
-    Client  : make client
+    make all 
+    (compile serveur+client)
 
 
 ## Exécution 
