@@ -62,29 +62,38 @@ void* thread_chat(void* arg){
       int * enteteDeform=deformat_entete(entete);
       if(enteteDeform[0]==13||enteteDeform[0]==14){ 
         recv(*sock,entete+2,1,0);
-        int * enteteChat=deformat_entete_tchat(entete);
+        int* enteteChat = NULL;
+        enteteChat = deformat_entete_tchat(entete);
+        assert(enteteChat!=NULL);
         int len=enteteChat[3];  
         char* message=malloc(len*sizeof(char));
         assert(message!=NULL);
-        memset(message,0,len);
         while(recu<len){ 
           int rcv=recv(*sock,message+recu,len-recu,0);
           if (rcv < 0) {
+                 free(message);
+                free(entete);
+                free(enteteDeform);
+                free(enteteChat);
                   perror("erreur recv tchat ");
                   continue;
           }       
           recu+=rcv;
         }
         
-        char buf[len+11];
+        char* buf=malloc(len+11);
+        assert(buf!=NULL);
         memset(buf,0,len+11);
-        sprintf(buf,"Joueur %d : %s",enteteChat[1],message);
+        
+        snprintf(buf,len+11,"Joueur %d : %s",enteteChat[1],message);
         pthread_mutex_lock(&verrou);
         add_message(data->chat,buf);
+
         pthread_mutex_unlock(&verrou);
         //fprintf(stderr, "ligne 81\n");
         free(message);
         free(entete);
+        free(buf);
         free(enteteDeform);
         free(enteteChat);
       }
@@ -191,6 +200,7 @@ int main(int argc, char* argv[])
         perror("Erreur send");
         close(*sock);
         free(sock);
+        free(buf);
         exit(1);
       }
       envoi+=env;
@@ -221,7 +231,7 @@ int main(int argc, char* argv[])
     }
   
     free(buf);
-    int num_requete;
+    int num_requete=0;
     
     deformat_fullgrid_2(bufMessage, b);
     pthread_mutex_lock(&verrou);
@@ -279,6 +289,7 @@ int main(int argc, char* argv[])
             deformat_partialgrid_2(bufMessage,b,nb_cases);
           }
         }
+        free(entete);
 
           pthread_mutex_lock(&verrou);
           refresh_game_affichage(b, textSend,chat,atoi(argv[3]));
